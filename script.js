@@ -26,16 +26,25 @@ function setupPage() {
   try { saved = JSON.parse(localStorage.getItem(storageKey) || '{}'); } catch (_) {}
   editable.forEach((node) => {
     const value = saved[node.dataset.editable];
-    if (value) node.innerHTML = value;
+    if (typeof value === 'string') node.textContent = value.replace(/<[^>]*>/g, '');
   });
   document.querySelector('#save-content')?.addEventListener('click', () => {
-    const next = {};
-    editable.forEach((node) => { next[node.dataset.editable] = node.innerHTML; });
-    localStorage.setItem(storageKey, JSON.stringify(next));
-    toast.textContent = '内容已保存到这台设备';
+    try {
+      const next = JSON.parse(localStorage.getItem(storageKey) || '{}');
+      editable.forEach((node) => { next[node.dataset.editable] = node.textContent; });
+      localStorage.setItem(storageKey, JSON.stringify(next));
+      toast.textContent = '草稿已保存到此浏览器，不会自动公开';
+    } catch (_) { toast.textContent = '保存失败，请检查浏览器存储空间'; }
     toast.classList.add('show');
     window.setTimeout(() => toast.classList.remove('show'), 2200);
   });
+  const save = document.querySelector('#save-content');
+  if (save && editable.length) {
+    save.textContent='保存本地草稿';
+    const exportButton=document.createElement('button');exportButton.type='button';exportButton.className='save-button content-export';exportButton.textContent='导出文字草稿';
+    exportButton.addEventListener('click',()=>{try{const data=JSON.parse(localStorage.getItem(storageKey)||'{}');editable.forEach(node=>data[node.dataset.editable]=node.textContent);const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='伊卡洛斯-文字草稿.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(_){toast.textContent='导出失败';toast.classList.add('show');}});
+    save.after(exportButton);
+  }
 
   const sections = [...document.querySelectorAll('.section-anchor')];
   const navLinks = [...document.querySelectorAll('.side-nav a')];
@@ -57,7 +66,7 @@ function setupPage() {
     else if (!window.albumMapScriptRequested) {
       window.albumMapScriptRequested = true;
       const script = document.createElement('script');
-      script.src = 'album-map.js?v=20261123-2';
+      script.src = 'album-map.js?v=20261224-1';
       script.onerror = () => {
         const status = document.querySelector('#album-map-status');
         if (status) status.textContent = '地图组件加载失败，请刷新后重试。';
@@ -79,6 +88,7 @@ async function navigateWithinSite(destination, addHistory = true) {
   document.body.replaceChildren(...nodes, widget);
   document.body.className = next.body.className;
   document.title = next.title;
+  const nextStyle=next.querySelector('link[rel="stylesheet"]');const existingStyle=document.querySelector('link[rel="stylesheet"][href^="styles.css"]');if(nextStyle&&existingStyle&&nextStyle.getAttribute('href').startsWith('styles.css'))existingStyle.href=nextStyle.getAttribute('href');
   if (addHistory) history.pushState({}, '', url);
   setupPage();
   if (url.hash) document.getElementById(decodeURIComponent(url.hash.slice(1)))?.scrollIntoView();
@@ -228,5 +238,6 @@ setupPage();
   }
   refresh();
 })();
+
 
 

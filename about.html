@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="王帅江的个人介绍、相册与游戏主页。">
-  <title>个人介绍 · 王帅江</title>
-  <link rel="stylesheet" href="styles.css?v=20261123-2">
-</head>
+  <meta name="description" content="伊卡洛斯的个人介绍、相册与游戏主页。">
+  <title>个人介绍 · 伊卡洛斯</title>
+  <link rel="stylesheet" href="styles.css?v=20261224-1">
+<link rel="stylesheet" href="album-enhancements.css?v=20261224-1"></head>
 <body class="subpage-body">
   <div class="site-frame">
     <header class="top-bar">
-      <a class="site-title" href="home.html"><span class="seal">江</span><span>我的小天地</span></a>
+      <a class="site-title" href="home.html"><span class="seal">伊</span><span>我的小天地</span></a>
       <span class="top-note">MY LITTLE WORLD · ABOUT</span>
       <button class="mobile-menu" type="button" aria-expanded="false" aria-controls="side-nav">☰</button>
     </header>
@@ -37,10 +37,10 @@
       </nav>
 
       <div id="profile" class="about-card paper-card page-card reveal visible">
-        <div class="about-avatar"><span>江</span><i>✿</i></div>
+        <div class="about-avatar"><span>伊</span><i>✿</i></div>
         <div class="about-copy">
           <p class="tiny-label">你好，我是</p>
-          <h3 contenteditable="true" data-editable="about-name">王帅江</h3>
+          <h3 contenteditable="true" data-editable="about-name">伊卡洛斯</h3>
           <p contenteditable="true" data-editable="about-bio">一个喜欢把复杂问题拆开、把零散灵感整理成清晰轨迹的人。这里可以继续补充你的专业、研究方向、所在城市或一句更像自己的介绍。</p>
           <div class="about-tags"><span contenteditable="true" data-editable="about-tag-1">科研</span><span contenteditable="true" data-editable="about-tag-2">数据分析</span><span contenteditable="true" data-editable="about-tag-3">生活记录</span></div>
         </div>
@@ -66,8 +66,14 @@
           <div id="album-search-results" class="album-search-results" role="status" aria-live="polite" hidden></div>
           <div class="map-album-toolbar">
             <button id="album-add" type="button">＋ 添加照片</button>
+            <button id="album-batch" type="button">＋ 批量导入 / 文件夹</button>
             <button id="album-reset-view" type="button">回到中国全图</button>
             <button id="album-export" type="button">导出我的标记</button>
+            <button id="album-import" type="button">恢复相册 JSON</button>
+            <input id="album-import-file" type="file" accept=".json,application/json" hidden>
+            <button id="album-online-map" type="button">加载详细在线地图</button>
+            <button id="album-zoom-in" type="button" aria-label="放大地图">＋ 放大</button>
+            <button id="album-zoom-out" type="button" aria-label="缩小地图">－ 缩小</button>
           </div>
           <div class="map-album-layout">
             <div class="map-album-map-wrap">
@@ -77,6 +83,7 @@
             <aside class="map-album-sidebar" aria-label="地图照片">
               <div id="album-selected" class="album-selected"><span class="album-selected-glyph">✦</span><h3>从地图开始探索</h3><p>放大地图，选择一个地点，看看那里留下的照片。</p></div>
               <div class="album-list-heading"><strong>已标记的照片</strong><span id="album-count">0 张</span></div>
+              <label class="album-filter-label">筛选照片<select id="album-filter"><option value="all">全部照片</option><option value="placed">已定位</option><option value="unplaced">待标记</option><option value="draft">本地草稿</option></select></label>
               <div id="album-photo-list" class="album-photo-list"><p class="album-empty">还没有标记照片。你可以先添加一张。</p></div>
             </aside>
           </div>
@@ -87,16 +94,26 @@
               <figure><img src="forest.jpeg" alt="森林与自然风景"><figcaption contenteditable="true" data-editable="photo-caption-3">在自然里慢慢呼吸</figcaption><button type="button" class="album-place-existing" data-image="forest.jpeg" data-caption="photo-caption-3">放到地图上</button></figure>
             </div>
           </details>
-          <p class="album-local-note">新照片和地点先保存在当前浏览器。导出标记文件后，可将它用于更新公开网站，让所有访客看到。</p>
+          <p class="album-local-note">新照片和地点先保存在当前浏览器（不自动公开）。建议每批 50–100 张并定期导出 JSON 备份；发送导出文件给我即可协助更新公开相册。</p>
+          <dialog id="album-batch-editor" class="album-editor batch-editor">
+            <div class="album-editor-head"><h3>批量导入地图相册</h3><button type="button" id="batch-close" aria-label="关闭">×</button></div>
+            <p class="batch-note">选择多张照片或整个文件夹。JPEG 中的 GPS 坐标会自动读取；没有 GPS 的照片可以统一指定城市，或留待以后标记。照片只保存在当前浏览器，发布前请检查地点隐私。</p>
+            <div class="batch-drop" id="batch-drop"><strong>拖入照片到这里</strong><div class="batch-file-actions"><label>选多张照片<input id="batch-files" type="file" multiple accept="image/*"></label><label>选整个文件夹<input id="batch-folder" type="file" webkitdirectory multiple></label></div></div>
+            <div class="batch-assign"><label>统一地点（输入城市名）<input id="batch-city" list="album-city-options" placeholder="例如：郑州"></label><button id="batch-apply-missing" type="button">给无 GPS 照片指定地点</button><button id="batch-apply-all" type="button">给全部照片指定地点</button></div>
+            <p id="batch-status" class="batch-note" role="status" aria-live="polite">尚未选择照片</p>
+            <div id="batch-preview" class="batch-preview"></div>
+            <div class="album-editor-actions"><button id="batch-clear" type="button">清空待导入列表</button><button id="batch-save" type="button" disabled>保存为相册草稿</button></div>
+          </dialog>
+          <datalist id="album-city-options"></datalist>
           <dialog id="album-editor" class="album-editor"><form id="album-editor-form" method="dialog">
             <div class="album-editor-head"><h3>添加一张地图照片</h3><button type="button" id="album-editor-close" aria-label="关闭">×</button></div>
             <label>照片标题<input id="album-title" name="title" maxlength="60" required placeholder="例如：冬日的街角"></label>
-            <label>地点名称<input id="album-place" name="place" maxlength="80" required placeholder="例如：北京市东城区"></label>
+            <label>地点名称<input id="album-place" name="place" maxlength="80" list="album-city-options" placeholder="例如：郑州；可暂时留空"></label>
             <label id="album-file-label">选择照片<input id="album-file" name="photo" type="file" accept="image/*"></label>
-            <p class="album-pick-tip">先放大到拍摄地点，再点击地图选点。选中后这里会显示坐标。</p>
+            <p class="album-pick-tip">可输入城市名称自动定位，或在地图上选点。没有地点的照片也可以先保存。</p>
             <output id="album-coordinates">尚未选择地点</output>
             <p id="album-editor-error" class="album-editor-error" role="alert"></p>
-            <div class="album-editor-actions"><button type="button" id="album-pick-place">在地图上选点</button><button type="submit">保存照片</button></div>
+            <div class="album-editor-actions"><button type="button" id="album-city-place">按城市定位</button><button type="button" id="album-pick-place">在地图上选点</button><button type="submit">保存照片</button></div>
           </form></dialog>
         </article>
 
@@ -122,11 +139,12 @@
       <p class="section-quote">“比起冰冷的代码，我更喜欢赋予它一点温度，也习惯在喧嚣中找到属于自己的安静角落。”</p>
       <div class="page-actions"><a href="home.html">← 上一层：主页</a><a href="projects.html">下一层：兴趣项目 →</a></div>
     </main>
-    <footer class="site-footer"><span>© 2026 王帅江</span><span>个人介绍页</span></footer>
+    <footer class="site-footer"><span>© 2026 伊卡洛斯</span><span>个人介绍页</span></footer>
   </div>
   <button id="save-content" class="save-button" type="button">保存编辑</button>
   <div id="save-toast" class="save-toast" role="status" aria-live="polite"></div>
-  <script src="script.js?v=20261123-2"></script>
+  <script src="script.js?v=20261224-1"></script>
 </body>
 </html>
+
 
