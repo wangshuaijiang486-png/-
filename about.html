@@ -6,7 +6,7 @@
   <meta name="description" content="伊卡洛斯的个人介绍、相册与游戏主页。">
   <title>个人介绍 · 伊卡洛斯</title>
   <link rel="stylesheet" href="styles.css?v=20261224-1">
-<link rel="stylesheet" href="album-enhancements.css?v=20261224-1"></head>
+<link rel="stylesheet" href="album-enhancements.css?v=20261226-2"></head>
 <body class="subpage-body">
   <div class="site-frame">
     <header class="top-bar">
@@ -57,7 +57,7 @@
           <div><p class="tiny-label">MAP ALBUM</p><h2>地图相册</h2></div>
             <span>把沿途的风景放回它发生的地方</span>
           </div>
-          <p class="map-album-intro">从中国地图出发，放大到你想记录的地点。点击地图可逐级放大；点照片标记，便能翻阅那里的故事。</p>
+          <p class="map-album-intro">拖动、双击或双指缩放详细地图，搜索城市、景区或街道；选择正确的地点后定位。城市中心仅为大致位置。</p>
           <form id="album-place-search" class="album-place-search" role="search">
             <label for="album-search-input">搜索地名</label>
             <input id="album-search-input" type="search" name="place" maxlength="100" placeholder="输入地名，例如：北京、杭州或西安" autocomplete="off" required>
@@ -71,7 +71,7 @@
             <button id="album-export" type="button">导出我的标记</button>
             <button id="album-import" type="button">恢复相册 JSON</button>
             <input id="album-import-file" type="file" accept=".json,application/json" hidden>
-            <button id="album-online-map" type="button">加载详细在线地图</button>
+            <button id="album-online-map" type="button">加载详细地图</button>
             <button id="album-zoom-in" type="button" aria-label="放大地图">＋ 放大</button>
             <button id="album-zoom-out" type="button" aria-label="缩小地图">－ 缩小</button>
           </div>
@@ -110,10 +110,11 @@
             <label>照片标题<input id="album-title" name="title" maxlength="60" required placeholder="例如：冬日的街角"></label>
             <label>地点名称<input id="album-place" name="place" maxlength="80" list="album-city-options" placeholder="例如：郑州；可暂时留空"></label>
             <label id="album-file-label">选择照片<input id="album-file" name="photo" type="file" accept="image/*"></label>
-            <p class="album-pick-tip">可输入城市名称自动定位，或在地图上选点。没有地点的照片也可以先保存。</p>
+            <p class="album-pick-tip">优先使用照片 GPS；城市定位只是区域中心。精确位置可在详细地图选点，或输入 WGS84 经纬度。</p>
+            <label>精确坐标（纬度, 经度）<input id="album-coordinate-input" placeholder="30.183333, 118.166667" inputmode="text"></label>
             <output id="album-coordinates">尚未选择地点</output>
             <p id="album-editor-error" class="album-editor-error" role="alert"></p>
-            <div class="album-editor-actions"><button type="button" id="album-city-place">按城市定位</button><button type="button" id="album-pick-place">在地图上选点</button><button type="submit">保存照片</button></div>
+            <div class="album-editor-actions"><button type="button" id="album-coordinate-place">使用坐标</button><button type="button" id="album-city-place">按城市定位</button><button type="button" id="album-pick-place">在地图上选点</button><button type="submit">保存照片</button></div>
           </form></dialog>
         </article>
 
@@ -143,7 +144,7 @@
   </div>
   <button id="save-content" class="save-button" type="button">保存编辑</button>
   <div id="save-toast" class="save-toast" role="status" aria-live="polite"></div>
-  <script src="script.js?v=20261224-1"></script>
+  <script src="script.js?v=20261226-2"></script>
 </body>
 </html>
 

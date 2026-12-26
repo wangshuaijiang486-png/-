@@ -66,7 +66,7 @@ function setupPage() {
     else if (!window.albumMapScriptRequested) {
       window.albumMapScriptRequested = true;
       const script = document.createElement('script');
-      script.src = 'album-map.js?v=20261224-1';
+      script.src = 'album-map.js?v=20261226-2';
       script.onerror = () => {
         const status = document.querySelector('#album-map-status');
         if (status) status.textContent = '地图组件加载失败，请刷新后重试。';
@@ -89,6 +89,7 @@ async function navigateWithinSite(destination, addHistory = true) {
   document.body.className = next.body.className;
   document.title = next.title;
   const nextStyle=next.querySelector('link[rel="stylesheet"]');const existingStyle=document.querySelector('link[rel="stylesheet"][href^="styles.css"]');if(nextStyle&&existingStyle&&nextStyle.getAttribute('href').startsWith('styles.css'))existingStyle.href=nextStyle.getAttribute('href');
+  const nextAlbumStyle=next.querySelector('link[href^="album-enhancements.css"]');const oldAlbumStyle=document.querySelector('link[href^="album-enhancements.css"]');if(nextAlbumStyle&&oldAlbumStyle)oldAlbumStyle.href=nextAlbumStyle.getAttribute('href');
   if (addHistory) history.pushState({}, '', url);
   setupPage();
   if (url.hash) document.getElementById(decodeURIComponent(url.hash.slice(1)))?.scrollIntoView();
