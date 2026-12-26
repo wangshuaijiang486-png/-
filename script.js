@@ -66,7 +66,7 @@ function setupPage() {
     else if (!window.albumMapScriptRequested) {
       window.albumMapScriptRequested = true;
       const script = document.createElement('script');
-      script.src = 'album-map.js?v=20261226-2';
+      script.src = 'album-map.js?v=20261226-3';
       script.onerror = () => {
         const status = document.querySelector('#album-map-status');
         if (status) status.textContent = '地图组件加载失败，请刷新后重试。';

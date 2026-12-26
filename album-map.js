@@ -1,7 +1,4 @@
 (() => {
-  const MAPLIBRE_CDNS = ['https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/', 'https://unpkg.com/maplibre-gl@5.24.0/dist/'];
-  const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
-  const RASTER_STYLE = {version:8,sources:{osm:{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,maxzoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}},layers:[{id:'osm',type:'raster',source:'osm'}]};
   let libraryPromise;
   const CHINA_BOUNDS = [[73, 17], [135, 54]];
   const DB_NAME = 'forest-map-album';
@@ -459,24 +456,43 @@
 
   function loadMapLibrary() {
     if(libraryPromise)return libraryPromise;
-    libraryPromise=(async()=>{
-      for(const base of MAPLIBRE_CDNS){
-        try{
-          const lib=await new Promise((resolve,reject)=>{
-            const script=document.createElement('script');
-            const timer=setTimeout(()=>{script.remove();reject(new Error('CDN timeout'));},4500);
-            script.src=base+'maplibre-gl.js';
-            script.onload=()=>{clearTimeout(timer);window.maplibregl?.Map?resolve(window.maplibregl):reject(new Error('missing library'));};
-            script.onerror=()=>{clearTimeout(timer);script.remove();reject(new Error('CDN error'));};
-            document.head.append(script);
-          });
-          if(!document.querySelector('#maplibre-album-css')){const css=document.createElement('link');css.id='maplibre-album-css';css.rel='stylesheet';css.href=base+'maplibre-gl.css';document.head.append(css);}
-          return lib;
-        }catch(_){}
-      }
-      throw new Error('地图组件无法加载');
-    })().catch(e=>{libraryPromise=null;throw e;});
+    libraryPromise=new Promise((resolve,reject)=>{
+      if(!document.querySelector('#maplibre-album-css')){const css=document.createElement('link');css.id='maplibre-album-css';css.rel='stylesheet';css.href='leaflet.css?v=1.9.4';document.head.append(css);}
+      if(window.L){resolve(window.L);return;}
+      const script=document.createElement('script');
+      const timer=setTimeout(()=>{script.remove();reject(new Error('地图组件加载超时'));},5000);
+      script.src='leaflet.js?v=1.9.4';
+      script.onload=()=>{clearTimeout(timer);window.L?resolve(window.L):reject(new Error('地图组件不可用'));};
+      script.onerror=()=>{clearTimeout(timer);script.remove();reject(new Error('地图组件不可用'));};
+      document.head.append(script);
+    }).catch(e=>{libraryPromise=null;throw e;});
     return libraryPromise;
+  }
+  // Leaflet uses ordinary image tiles, not WebGL or a third-party script CDN.
+  function leafletAdapter(L, container, initial, zoom) {
+    const raw=L.map(container,{zoomControl:false,minZoom:2,maxZoom:19,zoomSnap:0.5,preferCanvas:true}).setView([initial[1],initial[0]],zoom);
+    L.control.zoom({position:'topright'}).addTo(raw);
+    const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'});
+    const ready=new Promise((resolve,reject)=>{
+      const cleanup=()=>{clearTimeout(timer);tiles.off('tileload',onLoad);};
+      const onLoad=()=>{cleanup();resolve();};
+      const timer=setTimeout(()=>{cleanup();reject(new Error('地图瓦片加载超时'));},8500);
+      tiles.on('tileload',onLoad);
+    });
+    tiles.addTo(raw);
+    const center=o=>[o.center[1],o.center[0]];
+    return {raw,ready,remove:()=>raw.remove(),getZoom:()=>raw.getZoom(),zoomIn:()=>raw.zoomIn(),zoomOut:()=>raw.zoomOut(),
+      easeTo:o=>raw.setView(center(o),o.zoom??raw.getZoom(),{animate:true,duration:.35}),
+      flyTo:o=>raw.setView(center(o),o.zoom??raw.getZoom(),{animate:true,duration:.35}),
+      fitBounds:(b,o)=>raw.fitBounds(b.map(p=>[p[1],p[0]]),{padding:[28,28],maxZoom:o.maxZoom,animate:false}),
+      on:(name,cb)=>raw.on(name,e=>cb({...e,lngLat:e.latlng}))};
+  }
+  function leafletMarker(L, options={}) {
+    let marker, position;
+    const element=options.element||document.createElement('span');
+    if(!options.element){element.className='album-location-dot';element.style.background=options.color||'#db805c';}
+    const icon=L.divIcon({html:element,className:'album-leaflet-marker',iconSize:options.element?[48,48]:[20,20],iconAnchor:options.element?[24,48]:[10,10]});
+    return {setLngLat(p){position=[p[1],p[0]];return this;},addTo(adapter){marker=L.marker(position,{icon,keyboard:true}).addTo(adapter.raw);return this;},remove(){marker?.remove();}};
   }
 
   async function mount() {
@@ -568,35 +584,23 @@
     onlineLoading=true;
     const button=document.querySelector('#album-online-map');button.disabled=true;status.hidden=false;status.textContent='正在加载详细地图…';
     try {
-      const library = await loadMapLibrary();
+      const L = await loadMapLibrary();
       if (currentGeneration !== generation || !container.isConnected) return;
+      const library={Marker:function(options){return leafletMarker(L,options);}};
       window.albumMapLibre = library;
       container.replaceChildren();container.classList.remove('offline-map');offline=false;
       const savedSearch=pendingSearchFeature;
       const initial=offlineCenter?[offlineCenter.lng,offlineCenter.lat]:[104,35];
-      map = new library.Map({ container, style: MAP_STYLE, center: initial, zoom: offlineCenter?10:3.2, minZoom: 2, maxZoom: 19, attributionControl: true, fadeDuration:150 });
-      map.scrollZoom.enable();
-      map.dragRotate.disable();
-      map.touchZoomRotate.disableRotation();
+      map = leafletAdapter(L,container,initial,offlineCenter?10:3.2);
       if(!offlineCenter)map.fitBounds(CHINA_BOUNDS,{padding:28,maxZoom:3.8,duration:0});
       if(savedSearch)focusSearchResult(savedSearch);
-      map.addControl(new library.NavigationControl({ showCompass: false }), 'top-right');
       slowMapTimer = setTimeout(() => {
         if (!status.hidden) {
           status.textContent = '底图加载较慢；仍可搜索地名，稍后会自动显示。';
           status.classList.add('slow');
         }
       }, 5000);
-      const waitForMap=()=>new Promise((resolve,reject)=>{
-        const current=map;
-        let tileSeen=false;
-        const onData=e=>{if(e.dataType==='source'&&e.tile&&e.tile.state==='loaded')tileSeen=true;};
-        const cleanup=()=>{clearTimeout(timer);current.off('sourcedata',onData);current.off('idle',onIdle);};
-        const onIdle=()=>{if(tileSeen){cleanup();resolve(true);}};
-        const timer=setTimeout(()=>{cleanup();reject(new Error('map timeout'));},8000);
-        current.on('sourcedata',onData);current.on('idle',onIdle);
-      });
-      try{await waitForMap();}catch(_){if(currentGeneration!==generation)return;map.setStyle(RASTER_STYLE);await waitForMap();}
+      await map.ready;
       if(currentGeneration!==generation)return;
       clearTimeout(slowMapTimer);onlineLoading=false;status.hidden=true;renderPhotos();button.textContent='详细地图已加载';
       map.on('click', (event) => {
