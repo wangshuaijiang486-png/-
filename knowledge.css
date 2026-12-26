@@ -1,0 +1,41 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f5f5ec;color:#254737;font:16px/1.7 "Microsoft YaHei",sans-serif}
+main,header{width:min(1080px,92%);margin:auto}
+header,footer,nav{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:18px 0}
+header{justify-content:space-between}
+a{text-decoration:none;color:inherit}
+.hero{background:linear-gradient(90deg,#102f21df,transparent),url(forest-home.jpg) center 54%/cover;color:white;padding:clamp(22px,5vw,60px);border-radius:24px}
+small{letter-spacing:.16em}
+h1,h2,h3{font-family:Georgia,"STSong","SimSun",serif}
+h1{font-size:clamp(24px,5vw,48px);margin:8px 0 24px}
+input,button,textarea{font:inherit;border:1px solid #ccd8c9;border-radius:12px;padding:10px 14px;min-width:0}
+button{background:#27533e;color:white;cursor:pointer}
+button:hover{background:#49765b}
+#search{display:flex;max-width:510px;gap:6px}
+#search input{flex:1}
+#topics,#stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:16px;margin:24px 0}
+.card,article,#editor,#activity{border:1px solid #dbe2d3;border-radius:18px;background:#fffef8;padding:22px;margin-bottom:10px;overflow-wrap:anywhere}
+.card:hover{border-color:#719466;background:#eaf2df}
+.card strong{font: bold 23px Georgia,"SimSun",serif}
+.card span{float:right;color:#668662}
+p{margin:6px 0;color:#536d60;font-size:14px}
+article p{white-space:pre-wrap;font-size:16px}
+#editor>*:is(input,textarea){display:block;width:100%;margin-bottom:10px}
+#heat{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;gap:3px;max-width:530px}
+#heat i{aspect-ratio:1;border-radius:3px;background:#e7ecdf}
+#heat i.active{background:#42815a}
+nav:empty{display:none}
+details{padding:14px 18px;background:#fffef8;border:1px solid #dbe2d3;border-radius:14px;margin:12px 0}
+summary{cursor:pointer;font-weight:bold}
+details div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;border-top:1px solid #e6eadf;margin-top:10px;padding-top:10px;overflow-wrap:anywhere}
+details a:hover{text-decoration:underline}
+.library-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px;margin:16px 0}
+.library-grid a{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px;background:#fffef8;border-radius:12px;border:1px solid #dbe2d3}
+.library-grid small{white-space:nowrap;letter-spacing:0;color:#56765e}
+.library-grid a:hover,.library-grid a:focus-visible{background:#e5efd9}
+.record{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0}
+.record select,.record #page{min-width:0;max-width:100%;flex:1 1 180px;font:inherit;padding:9px;border:1px solid #cedcc9;border-radius:10px;background:white}
+#editor .record input[type=checkbox]{width:auto;display:inline;margin:0}
+#editor,article{overflow-wrap:anywhere}
+#draftState{font-size:14px;color:#426143}
+details button{padding:4px 12px;font-size:14px}

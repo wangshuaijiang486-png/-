@@ -1,0 +1,24 @@
+.journal{background:#fffdf4;color:#284c39;padding:clamp(14px,3vw,32px);border:1px solid #d8dfca;border-radius:22px;margin:20px auto;max-width:960px;line-height:1.6;overflow-wrap:anywhere}
+.journal h2{font:700 clamp(23px,4vw,32px) Georgia,SimSun,serif;margin:0}
+.journal .strip,.journal .tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+.journal .strip{justify-content:space-between}
+.journal :is(button,input,textarea,select){font:inherit;padding:9px 12px;border-radius:12px;border:1px solid #ccd9c4;min-width:0;max-width:100%;margin:0;width:auto}
+.journal button{background:#eaf0de;color:#31543a;cursor:pointer;white-space:nowrap}
+.journal button:hover,.journal button[aria-pressed=true],.journal .primary{background:#315b44;color:white}
+.journal :is(input,textarea,select){background:white;color:#263e2e;width:100%;display:block}
+.journal form{display:grid;gap:10px;margin-top:16px}
+.journal [hidden]{display:none!important}
+.journal .month{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin:12px 0}
+.journal .month button{position:relative;aspect-ratio:1.4;padding:0;background:#fffcf2;color:#46583d;border:1px dashed #bdc8ad;border-radius:6px}
+.journal .month button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #437054;background:#eaf1df}
+.journal .month button.today{border:2px solid #bc713a}
+.journal .month img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.journal .month b{position:absolute;top:0;left:5px;font-size:13px}
+.journal .month em{font:italic 28px Georgia;color:#338450}
+.journal canvas{display:block;width:min(100%,340px);aspect-ratio:2;touch-action:none;cursor:crosshair;border:1px dashed #96ad8e;border-radius:12px;background:radial-gradient(#cddac8 1px,transparent 1px) 0 0/15px 15px}
+.journal .entry{border-top:1px solid #dfe5d5;padding:14px 0}
+.journal .entry p{white-space:pre-wrap;margin:5px 0}
+.journal .entry a{color:#28694e;text-decoration:underline}
+.journal .entry button{padding:4px 12px;margin-left:10px}
+.journal small{letter-spacing:0;font-size:13px}
+@media(max-width:600px){.journal .month button{aspect-ratio:.78}.journal .month b{font-size:11px;left:2px}.journal .month em{display:block;margin-top:12px;font-size:21px}.journal .month img{top:10px;height:75%}.journal button{padding:8px}}
