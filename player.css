@@ -1,0 +1,28 @@
+.music-widget{position:fixed;z-index:100;left:18px;bottom:18px;display:flex;align-items:center;border:1px solid rgba(113,151,102,.28);border-radius:999px;background:rgba(251,255,247,.88);color:#52764e;box-shadow:0 7px 22px rgba(39,71,42,.13);backdrop-filter:blur(12px);font:12px Manrope,"Noto Sans SC",sans-serif}
+.music-widget button{font:inherit;cursor:pointer}
+.music-toggle,.music-settings-toggle{border:0;background:transparent;color:inherit}
+.music-toggle{display:flex;align-items:center;gap:7px;padding:8px 5px 8px 11px}
+.music-icon{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#e3efdb;font-size:15px}
+.music-widget.playing .music-icon{background:#8db97c;color:#fff}
+.music-state{white-space:nowrap}
+.music-settings-toggle{padding:8px 11px 8px 5px;font-size:17px;line-height:1}
+.music-panel{position:absolute;left:0;bottom:calc(100% + 10px);width:min(280px,calc(100vw - 36px));padding:17px;border:1px solid #d3e1cb;border-radius:18px;background:rgba(253,255,250,.97);box-shadow:0 14px 34px rgba(39,71,42,.18);color:#4d704b}
+.music-panel[hidden]{display:none}
+.music-panel label{display:flex;justify-content:space-between;margin-bottom:6px;font-size:11px;font-weight:700}
+.music-panel input[type=url]{width:100%;padding:9px 10px;border:1px solid #cbdec5;border-radius:9px;background:#fff;color:#3d5b3d;font-size:11px;outline-color:#82ad77}
+.music-panel input[type=range]{width:100%;accent-color:#78a66e}
+.music-panel-actions{display:flex;gap:7px;margin:10px 0 14px}
+.music-panel-actions button{flex:1;padding:7px 5px;border:1px solid #cfdec9;border-radius:9px;background:#f1f8ec;color:#52764e;font-size:11px}
+.music-panel-actions button:hover{background:#e3f0dc}
+.music-hint,.music-error{margin:7px 0 0;font-size:10px;line-height:1.5}
+.music-hint{color:#82927e}
+.music-error{color:#ad5f51}
+.music-error:empty{display:none}
+.music-widget{left:12px;bottom:12px}
+.music-toggle{padding:6px 3px 6px 8px}
+.music-settings-toggle{padding:6px 9px 6px 3px}
+.music-track{margin:0 0 12px;font-size:11px;font-weight:700;color:#52764e}
+.music-mute{width:100%;margin-top:9px;padding:7px;border:1px solid #cfdec9;border-radius:9px;background:#f1f8ec;color:#52764e}
+.music-mute:hover{background:#e3f0dc}
+@media(max-width:560px){.music-widget{left:12px;bottom:12px}}
+body:has(.music-widget){padding-bottom:64px}

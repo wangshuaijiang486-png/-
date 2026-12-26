@@ -1,3 +1,4 @@
+window.mountKnowledge = function () {
 const $ = selector => document.querySelector(selector);
 const sections = {
   专业知识: ['神经解剖学','神经病学','疾病诊疗'],
@@ -136,7 +137,7 @@ $('#editor').onkeydown = e => {
     $('#editor').requestSubmit();
   }
 };
-window.onbeforeunload = e => {if(dirty){e.preventDefault();e.returnValue=true;}};
+window.noteDirty = () => dirty;
 $('#editor').onreset = e => {
   if(e.isTrusted && $('#bodytext').value && !confirm('清空当前草稿？')) {e.preventDefault();return;}
   try {localStorage.removeItem(draftKey);} catch {}
@@ -170,7 +171,7 @@ $('#backup').onclick = () => {
 };
 $('#search').onsubmit = e => {
   e.preventDefault();
-  location.href = 'knowledge.html?q='+encodeURIComponent($('#search input').value.trim());
+  window.openForestPage('knowledge.html?q='+encodeURIComponent($('#search input').value.trim()));
 };
 if(query || trail.length) {
   add($('nav'),'a','学习空间').href='knowledge.html';
@@ -194,3 +195,6 @@ if(available && trail.length && !query) {
     }
   } catch { $('#draftState').textContent='无法恢复草稿'; }
 }
+
+return {paths,trail,topic,link,query,add,$};
+};

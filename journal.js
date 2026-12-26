@@ -1,4 +1,4 @@
-(() => {
+window.mountJournal = function ({paths,trail,topic,link}) {
   function add(parent, tag, text) {
     const element = document.createElement(tag);
     element.textContent = text;
@@ -187,7 +187,7 @@
   find('#newRecord').onclick=()=>fitness?choose(today):openEntry(null);
   find('#cancel').onclick=()=>{if(discardOK()){form.hidden=true;changed=false;}};
   form.oninput=()=>changed=true;
-  window.addEventListener('beforeunload',e=>{if(changed){e.preventDefault();e.returnValue=true;}});
+  window.journalDirty = () => changed;
   form.onsubmit=e=>{
     e.preventDefault();
     const label=find('#label').value.trim(),memo=find('#memo').value.trim();
@@ -220,4 +220,4 @@
     setTimeout(()=>URL.revokeObjectURL(a.href),10000);
   };
   draw();
-})();
+};

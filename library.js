@@ -1,3 +1,4 @@
+window.mountLocalLibrary = function ({paths,trail,topic,link,query,add,$}) {
 if (location.protocol === 'file:') {
   const catalog = document.createElement('script');
   catalog.src = '../neurology-local.js';
@@ -78,3 +79,5 @@ function showLibrary() {
     }
   }
 }
+
+};

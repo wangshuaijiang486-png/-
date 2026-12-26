@@ -1,5 +1,5 @@
 const storageKey = 'wang-shuai-jiang-forest-site';
-const pageNames = new Set(['index.html', 'home.html', 'about.html', 'projects.html', 'contact.html']);
+const pageNames = new Set(['about.html', 'contact.html', 'games.html', 'home.html', 'index.html', 'knowledge.html', 'life.html', 'messages.html', 'other.html', 'projects.html', 'research.html']);
 let sectionObserver;
 let revealObserver;
 
@@ -76,22 +76,76 @@ function setupPage() {
   }
 }
 
+const modules = new Map();
+function loadModule(name) {
+  if (!modules.has(name)) {
+    modules.set(name, new Promise((resolve,reject) => {
+      const script = document.createElement('script');
+      script.src = name + '.js?v=music4';
+      script.onload = resolve;
+      script.onerror = reject;
+      document.head.append(script);
+    }));
+  }
+  return modules.get(name);
+}
+let generation = 0;
+async function mountFeatures() {
+  const version = ++generation;
+  const study = !!document.querySelector('#editor');
+  const journal = !!document.querySelector('.journal');
+  const local = study && location.protocol === 'file:';
+  await Promise.all([study && loadModule('knowledge'),journal && loadModule('journal'),local && loadModule('library')]);
+  if (version !== generation) return;
+  const context = study ? window.mountKnowledge() : {};
+  if (journal) window.mountJournal(context);
+  if (local) window.mountLocalLibrary(context);
+}
+function hasDraft() {
+  return window.noteDirty?.() || window.journalDirty?.();
+}
+window.addEventListener('beforeunload',event=>{
+  if (hasDraft()) { event.preventDefault(); event.returnValue=true; }
+});
+window.openForestPage = destination => {
+  if (location.protocol==='file:') {location.href=destination;return;}
+  navigateWithinSite(destination).catch(()=>{location.href=destination;});
+};
+let requestId = 0;
 async function navigateWithinSite(destination, addHistory = true) {
   const url = new URL(destination, location.href);
-  const response = await fetch(url.pathname, { credentials: 'same-origin' });
+  const id = ++requestId;
+  const response = await fetch(url.pathname+url.search, { credentials: 'same-origin' });
   if (!response.ok) throw new Error('Page could not load');
   const next = new DOMParser().parseFromString(await response.text(), 'text/html');
   const widget = document.querySelector('.music-widget');
   if (!widget || !next.querySelector('script[src^="script.js"]')) throw new Error('Page is outside the music section');
+  if (id !== requestId) return;
+  if (hasDraft() && !confirm('离开将放弃未保存的修改，确定离开吗？')) {
+    if(!addHistory) history.pushState({},'',currentPage);
+    return;
+  }
+  window.noteDirty = window.journalDirty = null;
   window.unmountAlbumMap?.();
   const nodes = [...next.body.children].filter((node) => node.tagName !== 'SCRIPT');
   document.body.replaceChildren(...nodes, widget);
   document.body.className = next.body.className;
   document.title = next.title;
-  const nextStyle=next.querySelector('link[rel="stylesheet"]');const existingStyle=document.querySelector('link[rel="stylesheet"][href^="styles.css"]');if(nextStyle&&existingStyle&&nextStyle.getAttribute('href').startsWith('styles.css'))existingStyle.href=nextStyle.getAttribute('href');
-  const nextAlbumStyle=next.querySelector('link[href^="album-enhancements.css"]');const oldAlbumStyle=document.querySelector('link[href^="album-enhancements.css"]');if(nextAlbumStyle&&oldAlbumStyle)oldAlbumStyle.href=nextAlbumStyle.getAttribute('href');
+  const keep = new Set();
+  for (const sheet of next.querySelectorAll('link[rel="stylesheet"]')) {
+    const href=sheet.getAttribute('href');
+    const existing=[...document.querySelectorAll('link[rel="stylesheet"]')].find(el=>el.getAttribute('href')===href);
+    const el=existing || sheet.cloneNode();
+    keep.add(el);
+    document.head.append(el);
+  }
+  for (const el of document.querySelectorAll('link[rel="stylesheet"]')) {
+    if (!keep.has(el)) el.remove();
+  }
   if (addHistory) history.pushState({}, '', url);
+  currentPage=location.href;
   setupPage();
+  await mountFeatures();
   if (url.hash) document.getElementById(decodeURIComponent(url.hash.slice(1)))?.scrollIntoView();
   else window.scrollTo(0, 0);
 }
@@ -100,7 +154,7 @@ document.addEventListener('click', (event) => {
   const link = event.target.closest('a[href]');
   if (!link || link.id === 'enter-site' || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target || link.hasAttribute('download')) return;
   const url = new URL(link.href);
-  if (url.origin !== location.origin || !pageNames.has(url.pathname.split('/').pop())) return;
+  if (location.protocol === 'file:' || url.origin !== location.origin || !pageNames.has(url.pathname.split('/').pop())) return;
   if (url.pathname === location.pathname && url.hash) return;
   event.preventDefault();
   navigateWithinSite(url.href).catch(() => { location.href = url.href; });
@@ -108,10 +162,13 @@ document.addEventListener('click', (event) => {
 window.addEventListener('popstate', () => {
   navigateWithinSite(location.href, false).catch(() => location.reload());
 });
+let currentPage = location.href;
 setupPage();
-
+mountFeatures().catch(()=>console.error('页面组件加载失败，请刷新页面'));
+ 
 // The shared player is appended to script.js when publishing.
 (() => {
+  if (location.protocol === 'file:') return;
   const audio = new Audio();
   const parts = Array.from({ length: 22 }, (_, index) => `music/part-${String(index).padStart(2, '0')}.mp3`);
   const fetchPart = (path) => fetch(path).then((response) => {
@@ -231,6 +288,7 @@ setupPage();
     if (!enter || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     play();
+    if(location.protocol==='file:'){location.href=enter.href;return;}
     navigateWithinSite(enter.href).catch(() => { window.location.href = enter.href; });
   });
   if (!document.querySelector('#enter-site') && session.started && !session.paused) {
