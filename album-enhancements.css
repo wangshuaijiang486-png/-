@@ -42,3 +42,13 @@
 .album-map-pin.trip-cover-pin{border-radius:7px;transform:rotate(-5deg);padding:0;border-bottom-width:7px;overflow:visible}
 .album-map-pin.trip-cover-pin img{transform:none;border-radius:3px}
 .album-map-pin.trip-cover-pin .album-pin-count{transform:none;right:-10px;top:-10px}
+
+#forest-sync{background:#eff5e9;border:1px solid #d4e1cd;padding:12px 16px;border-radius:16px;margin:14px 0;color:#496345;font-size:13px}
+#forest-sync [hidden],#forest-sync[hidden]{display:none!important}
+#forest-sync .map-album-toolbar{margin:0 0 8px}
+#forest-sync #login-open,#forest-sync #migrate-open,#migrate-save{background:#315d45;color:white}
+#sync-list{max-height:38vh;overflow:auto;margin:12px 0}
+#sync-list label{display:flex;gap:10px;padding:10px;border-top:1px solid #d4e1cd;overflow-wrap:anywhere}
+#sync-list input{width:18px;height:18px;flex-shrink:0;margin:0}
+#sync-level{display:block;width:100%;margin-top:6px;background:#edf4e7;color:#2d5936;padding:10px;border:1px solid #c3d6bf;border-radius:10px}
+#login-error{color:#9f4538}

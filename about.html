@@ -6,7 +6,7 @@
   <meta name="description" content="伊卡洛斯的个人介绍、相册与游戏主页。">
   <title>个人介绍 · 伊卡洛斯</title>
   <link rel="stylesheet" href="styles.css?v=20261224-1">
-<link rel="stylesheet" href="album-enhancements.css?v=trips1"><link rel="stylesheet" href="player.css?v=music4"><script defer src="script.js?v=trips1"></script></head>
+<link rel="stylesheet" href="album-enhancements.css?v=cloud1"><link rel="stylesheet" href="player.css?v=music4"><script defer src="script.js?v=cloud1"></script></head>
 <body class="subpage-body">
   <div class="site-frame">
     <header class="top-bar">
@@ -64,12 +64,37 @@
             <button type="submit">定位</button>
           </form>
           <div id="album-search-results" class="album-search-results" role="status" aria-live="polite" hidden></div>
+          <section id="forest-sync" hidden aria-label="相册同步">
+            <div class="map-album-toolbar">
+              <button id="login-open" type="button">站主登录</button>
+              <button id="sync-refresh" type="button">刷新云端</button>
+              <button id="migrate-open" data-owner hidden type="button">迁移本机记录</button>
+              <button id="sync-out" data-owner hidden type="button">退出登录</button>
+            </div>
+            <span id="sync-status" role="status">正在同步…</span>
+            <dialog id="sync-login" class="album-editor">
+              <form>
+                <div class="album-editor-head"><h3>站主登录</h3><button type="button" data-close aria-label="关闭登录">×</button></div>
+                <label>站主邮箱<input id="sync-email" type="email" autocomplete="username" required></label>
+                <label>网站密码<input id="sync-pass" type="password" autocomplete="current-password" required></label>
+                <p role="alert" id="login-error"></p>
+                <div class="album-editor-actions"><button type="submit">登录并同步</button></div>
+              </form>
+            </dialog>
+            <dialog id="sync-migrate" class="album-editor">
+              <div class="album-editor-head"><h3>迁移至云端私密相册</h3><button type="button" data-close aria-label="关闭迁移">×</button></div>
+              <p>会先下载待迁移记录的备份。原始草稿留在本机，退出登录后仍可在本机查看。</p>
+              <div id="sync-list"></div>
+              <p id="sync-result" role="status"></p>
+              <div class="album-editor-actions"><button id="migrate-save" type="button">备份并私密同步</button></div>
+            </dialog>
+          </section>
           <div class="map-album-toolbar">
             <button id="trip-add" type="button">＋ 添加相册链接</button>
             <button id="album-add" type="button">＋ 添加照片</button>
             <button id="album-batch" type="button">＋ 批量导入 / 文件夹</button>
             <button id="album-reset-view" type="button">回到中国全图</button>
-            <button id="album-export" type="button">导出我的标记</button>
+            <button id="album-export" type="button">备份我的相册</button>
             <button id="album-import" type="button">恢复相册 JSON</button>
             <input id="album-import-file" type="file" accept=".json,application/json" hidden>
             <button id="album-online-map" type="button">加载详细地图</button>
@@ -95,7 +120,7 @@
               <figure><img src="forest.jpeg" alt="森林与自然风景"><figcaption contenteditable="true" data-editable="photo-caption-3">在自然里慢慢呼吸</figcaption><button type="button" class="album-place-existing" data-image="forest.jpeg" data-caption="photo-caption-3">放到地图上</button></figure>
             </div>
           </details>
-          <p class="album-local-note">照片、封面和链接保存在当前浏览器。导出的 JSON 包含分享链接和位置，请妥善保管。</p>
+          <p class="album-local-note">访客添加的内容只存在本机。站主登录后可同步、公开或收回相册。备份包含链接和位置，请妥善保管。</p>
           <dialog id="album-batch-editor" class="album-editor batch-editor">
             <div class="album-editor-head"><h3>批量导入地图相册</h3><button type="button" id="batch-close" aria-label="关闭">×</button></div>
             <p class="batch-note">选择多张照片或整个文件夹。JPEG 中的 GPS 坐标会自动读取；没有 GPS 的照片可以统一指定城市，或留待以后标记。照片只保存在当前浏览器，发布前请检查地点隐私。</p>
@@ -108,6 +133,7 @@
           <datalist id="album-city-options"></datalist>
           <dialog id="album-editor" class="album-editor"><form id="album-editor-form" method="dialog">
             <div class="album-editor-head"><h3>添加一张地图照片</h3><button type="button" id="album-editor-close" aria-label="关闭">×</button></div>
+            <label hidden>保存范围<select id="sync-level"><option value="local">本地草稿</option><option value="private">云端私密 · 仅站主</option><option value="public">云端公开 · 所有访客</option></select></label>
             <label><span id="title-label">照片标题</span><input id="album-title" name="title" maxlength="60" required placeholder="例如：冬日的街角"></label>
             <label>地点名称<input id="album-place" name="place" maxlength="80" list="album-city-options" placeholder="例如：郑州；可暂时留空"></label>
             <label id="album-file-label"><span id="file-caption">选择照片</span><input id="album-file" name="photo" type="file" accept="image/*"></label>

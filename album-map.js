@@ -16,6 +16,9 @@
   let placesPromise;
   let slowMapTimer = null;
   let photos = [];
+  let cloud = null;
+  let editingPhoto = null;
+  let loadId = 0;
   let draftIds = new Set();
   let choosingPoint = false;
   let chosenPoint = null;
@@ -344,7 +347,17 @@
     });
   }
 
+  function backup(items) {
+    const file = new Blob([JSON.stringify({version:2,photos:items.map(({cloud,...p})=>p)})],{type:'application/json'});
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(file);
+    link.download = '足迹拾光-'+new Date().toISOString().slice(0,10)+'.json';
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+  }
+
   async function loadPhotos() {
+    const id = ++loadId;
     const currentGeneration=generation;
     let published = [];
     try {
@@ -355,8 +368,11 @@
     try { drafts = await readDrafts(); }
     catch (_) { const status=document.querySelector('#album-map-status');if(status)status.textContent = '浏览器未开放本地存储；地图仍可浏览。'; }
     if(currentGeneration!==generation)return;
-    draftIds = new Set(drafts.map((photo) => photo.id));
-    photos = [...new Map([...published, ...drafts].map((photo) => [photo.id, photo])).values()]
+    if (id!==loadId) return;
+    const remote = cloud?.items() || [];
+    const synced = new Set(remote.map(p=>p.id));
+    draftIds = new Set(drafts.filter(p=>!synced.has(p.id)).map(p=>p.id));
+    photos = [...new Map([...published, ...drafts, ...remote].map((photo) => [photo.id, photo])).values()]
       .filter(photo => photo.image && (!photo.albumUrl || albumUrl(photo.albumUrl)));
     renderPhotos();
     const selected = document.querySelector('#album-selected');
@@ -469,12 +485,16 @@
       const place = document.createElement('small');
       place.textContent = validPoint(photo) ? (photo.place || '查看地点') : '待标记地点';
       if (photo.albumUrl) place.textContent = '相册 · ' + place.textContent;
+      if (photo.cloud) place.textContent += photo.cloud.visible?' · 公开':' · 私密';
+      else if (draftIds.has(photo.id)) place.textContent += ' · 本机';
       text.append(title, place);
       button.append(image, text);
       button.addEventListener('click', () => focusPhoto(photo), { signal: listeners.signal });
       row.append(button);
-      if (draftIds.has(photo.id)) {
+      if (draftIds.has(photo.id) || (photo.cloud && cloud?.owner())) {
         const edit=document.createElement('button');edit.type='button';edit.className='album-photo-delete';edit.textContent='定位/编辑';edit.addEventListener('click',()=>prepareEditor(photo.image,photo.title,photo),{signal:listeners.signal});row.append(edit);
+      }
+      if (draftIds.has(photo.id)) {
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.className = 'album-photo-delete';
@@ -524,6 +544,13 @@
     for (const [id,key] of Object.entries({url:'albumUrl',start:'start',end:'end',count:'count',tags:'tags',note:'description'})) {
       dialog.querySelector(`#trip-${id}`).value = photo?.[key] || '';
     }
+    editingPhoto = photo;
+    const level = dialog.querySelector('#sync-level');
+    if (level) {
+      level.parentElement.hidden = !cloud?.owner();
+      level.options[0].disabled = Boolean(photo?.cloud);
+      level.value = photo?.cloud ? (photo.cloud.visible?'public':'private') : (cloud?.owner() && !photo?'private':'local');
+    }
     existingImage = image;
     editingId = photo?.id || null;
     choosingPoint = false;
@@ -541,10 +568,10 @@
     dialog.scrollTop = 0;
   }
 
-  async function compressImage(file) {
+  async function compressImage(file, maxSide = 1600) {
     if (!file.type.startsWith('image/') && !/\.(jpe?g|png|webp|gif|avif|bmp|heic|heif)$/i.test(file.name)) throw new Error('请选择图片文件。');
     const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(bitmap.width * scale);
     canvas.height = Math.round(bitmap.height * scale);
@@ -613,6 +640,18 @@
     const signal = listeners.signal;
     const status = document.querySelector('#album-map-status');
     const dialog = document.querySelector('#album-editor');
+    if (document.querySelector('#forest-sync') && location.protocol !== 'file:') {
+      import('./album-cloud.js?v=cloud1').then(async module=>{
+        if(signal.aborted)return;
+        const connection = await module.connect({signal,reload:loadPhotos,drafts:readDrafts,compress:compressImage,backup});
+        if(!signal.aborted) cloud=connection;
+      }).catch(()=>{
+        if(signal.aborted)return;
+        document.querySelector('#sync-status').textContent='同步暂时不可用，仍可使用本地草稿。';
+        document.querySelector('#forest-sync').hidden=false;
+        document.querySelector('#forest-sync .map-album-toolbar').hidden=true;
+      });
+    }
     document.querySelector('#album-place-search').addEventListener('submit', searchPlace, { signal });
     document.querySelector('#album-add').addEventListener('click', () => prepareEditor(), { signal });
     document.querySelector('#trip-add')?.addEventListener('click', () => prepareEditor('', '', null, true), {signal});
@@ -650,20 +689,19 @@
     },{signal});
     document.querySelector('#album-city-place').addEventListener('click',async()=>{try{const pt=await cityPoint(document.querySelector('#album-place').value);if(!pt)throw new Error('未找到城市，请输入完整城市名称');selectPoint(pt);if(offline)renderOffline(pt);else map?.flyTo({center:[pt.lng,pt.lat],zoom:10});}catch(e){document.querySelector('#album-editor-error').textContent=e.message;}},{signal});
     document.querySelector('#album-import').addEventListener('click',()=>document.querySelector('#album-import-file').click(),{signal});
-    document.querySelector('#album-import-file').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{const data=JSON.parse(await file.text());if(!Array.isArray(data.photos))throw new Error('无效相册文件');const items=data.photos.filter(p=>p&&(!p.albumUrl||albumUrl(p.albumUrl))&&typeof p.id==='string'&&typeof p.title==='string'&&typeof p.image==='string'&&(/^(data:image\/(jpeg|png|webp);base64,)/i.test(p.image)||/^[\w-]+\.(jpe?g|png|webp)$/i.test(p.image))&&((p.lat==null&&p.lng==null)||validPoint(p)));const existing=new Set((await readDrafts()).map(p=>p.id));const fresh=items.filter(p=>!existing.has(p.id));await writeBatch(fresh);await loadPhotos();status.hidden=false;status.textContent=`已恢复 ${fresh.length} 张本地草稿，原有草稿未覆盖。`;}catch(_){status.hidden=false;status.textContent='恢复失败：请选择有效的相册 JSON 文件。';}},{signal});
+    document.querySelector('#album-import-file').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{const data=JSON.parse(await file.text());if(!Array.isArray(data.photos))throw new Error('无效相册文件');const items=data.photos.filter(p=>p&&(!p.albumUrl||albumUrl(p.albumUrl))&&typeof p.id==='string'&&typeof p.title==='string'&&typeof p.image==='string'&&(/^(data:image\/(jpeg|png|webp);base64,)/i.test(p.image)||/^[\w-]+\.(jpe?g|png|webp)$/i.test(p.image))&&((p.lat==null&&p.lng==null)||validPoint(p)));const existing=new Set((await readDrafts()).map(p=>p.id));const fresh=items.filter(p=>!existing.has(p.id));await writeBatch(fresh.map(({cloud,...item})=>item));await loadPhotos();status.hidden=false;status.textContent=`已恢复 ${fresh.length} 张本地草稿，原有草稿未覆盖。`;}catch(_){status.hidden=false;status.textContent='恢复失败：请选择有效的相册 JSON 文件。';}},{signal});
     document.querySelector('#album-reset-view').addEventListener('click', showChina, { signal });
     document.querySelector('#album-filter').addEventListener('change',renderPhotos,{signal});
     document.querySelector('#album-zoom-in').addEventListener('click',()=>{if(offline){offlineZoom=Math.min(8,offlineZoom*1.5);renderOffline();}else map?.zoomIn();},{signal});
     document.querySelector('#album-zoom-out').addEventListener('click',()=>{if(offline){offlineZoom=Math.max(1,offlineZoom/1.5);renderOffline();}else map?.zoomOut();},{signal});
     document.querySelector('#album-export').addEventListener('click', async () => {
       const drafts = await readDrafts();
-      const file = new Blob([JSON.stringify({ version: 1, photos: drafts }, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(file);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = '地图相册-待发布.json';
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      if(cloud?.owner() && !cloud.ready()) {
+        alert('云端尚未完整载入，请先刷新云端再备份。');
+        return;
+      }
+      const remote=cloud?.owner()?cloud.items():[];
+      backup([...new Map([...drafts,...remote].map(p=>[p.id,p])).values()]);
     }, { signal });
     document.querySelector('#album-editor-form').addEventListener('submit', async (event) => {
       event.preventDefault();
@@ -674,7 +712,9 @@
       const trip = !dialog.querySelector('#trip-fields').disabled;
       const value = name => dialog.querySelector(`#trip-${name}`).value.trim();
       const url = albumUrl(value('url'));
-      const original = photos.find(p=>p.id===editingId) || {};
+      const original = editingPhoto || {};
+      const level = dialog.querySelector('#sync-level')?.value || 'local';
+      if(level==='public' && !confirm('将公开封面、地点坐标、随笔和分享链接。确认让所有访客查看吗？'))return;
       if (!title) {error.textContent='请输入名称。';return;}
       if (!existingImage && !file) {error.textContent=trip?'请选择相册封面。':'请选择一张照片。';return;}
       if (trip && !url) {error.textContent='请填写完整的 HTTPS 或 HTTP 相册网址。';return;}
@@ -699,7 +739,11 @@
         if (trip) Object.assign(photo,{albumUrl:url,start:value('start'),end:value('end'),count:value('count'),
           tags:value('tags'),description:value('note')});
         if (!dialog.open || currentGeneration !== generation) return;
-        await writeDraft(photo);
+        if (level==='local') await writeDraft(photo);
+        else {
+          try {await cloud.save(photo,level,Boolean(file));}
+          catch(problem) {error.textContent=problem.message;return;}
+        }
         if (currentGeneration !== generation) return;
         dialog.close();
         previewMarker?.remove();
@@ -774,6 +818,8 @@
     map?.remove();
     map = null;
     mountedNode = null;
+    cloud=null;
+    editingPhoto=null;
     choosingPoint = false;
   }
 
