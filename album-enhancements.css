@@ -13,3 +13,32 @@
 .album-filter-label{display:flex;align-items:center;gap:7px;padding:5px 0 9px;font-size:11px;color:#587450}.album-filter-label select{flex:1;min-width:0;padding:5px;border:1px solid #cedfc9;border-radius:8px;background:#fff;color:#587450}
 .album-map-pin{position:relative;border-radius:12px;transform:none}.album-map-pin img{transform:none;border-radius:8px}.album-pin-count{position:absolute;right:0;bottom:0;background:#4d704b;color:#fff;border-radius:10px;padding:2px 5px;font-size:10px}.album-editor-actions{flex-wrap:wrap}.map-album-status{top:14px;left:14px;transform:none;max-width:calc(100% - 80px);text-align:left}.album-search-results button{white-space:normal;text-align:left}.maplibregl-ctrl-attrib a{color:#405b40}
 .album-location-dot{display:block;width:20px;height:20px;border:3px solid #fff;border-radius:50%;box-shadow:0 2px 8px #0005}.album-leaflet-marker{background:transparent;border:0}.map-album-map-wrap .leaflet-container{background:#e9eee5;z-index:1}.map-album-map-wrap .map-album-status{z-index:500}
+
+/* Linked travel albums */
+#trip-add,.album-selected .trip-open{background:#305e45;color:#fff;border:0;border-radius:22px;padding:10px 16px;font-size:13px;font-weight:700}
+#trip-add:hover,.trip-open:hover{background:#1e4933}
+#trip-fields{margin:12px 0;padding:14px;background:#f1f5ea;border:0;border-radius:14px;min-width:0}
+#trip-fields[hidden]{display:none}
+#trip-fields label{display:block;margin-bottom:10px;font-size:12px;font-weight:600}
+#trip-fields p{font-size:12px;line-height:1.6;margin:0}
+#trip-fields textarea{width:100%;padding:10px;font:inherit;font-weight:400;border:1px solid #cadcc5;border-radius:10px;resize:vertical}
+.trip-dates{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr));gap:8px}
+.trip-dates input{min-width:0;max-width:100%}
+#album-editor{overflow-y:auto;overscroll-behavior:contain}
+#album-editor .album-editor-actions{flex-wrap:wrap}
+#album-selected{scroll-margin-top:90px;overflow-wrap:anywhere;flex-shrink:0}
+#album-selected p{white-space:pre-wrap;font-size:12px}
+#album-selected .trip-open{display:inline-block;margin:12px 0 4px;text-decoration:none}
+#album-selected .trip-meta{color:#945130;font-weight:600}
+#album-selected .album-group button{padding:8px;background:#fffdf6;overflow-wrap:anywhere}
+#album-selected .album-group button[aria-current=true]{background:#365e47;color:white}
+.offline-pin.has-photos.trip-pin{z-index:5;padding:3px 3px 5px;background:#fffdf6;color:#31563b;border:1px solid #d4d7bb;border-radius:7px;box-shadow:0 3px 10px #284b3233;max-width:85px}
+.trip-pin img{width:64px;height:45px;display:block;object-fit:cover;border-radius:4px;margin:auto}
+#album-photo-list .album-photo-open{min-width:0;white-space:normal;overflow-wrap:anywhere}
+#album-photo-list .album-photo-open span{min-width:0}
+#album-photo-list .album-photo-open strong{white-space:normal}
+@media(max-width:600px){.trip-pin img{width:48px;height:34px}#album-editor{max-height:90dvh}#album-editor input,#trip-fields textarea{font-size:16px}}
+
+.album-map-pin.trip-cover-pin{border-radius:7px;transform:rotate(-5deg);padding:0;border-bottom-width:7px;overflow:visible}
+.album-map-pin.trip-cover-pin img{transform:none;border-radius:3px}
+.album-map-pin.trip-cover-pin .album-pin-count{transform:none;right:-10px;top:-10px}

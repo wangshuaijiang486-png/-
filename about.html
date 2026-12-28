@@ -6,7 +6,7 @@
   <meta name="description" content="伊卡洛斯的个人介绍、相册与游戏主页。">
   <title>个人介绍 · 伊卡洛斯</title>
   <link rel="stylesheet" href="styles.css?v=20261224-1">
-<link rel="stylesheet" href="album-enhancements.css?v=20261226-3"><link rel="stylesheet" href="player.css?v=music4"><script defer src="script.js?v=music4"></script></head>
+<link rel="stylesheet" href="album-enhancements.css?v=trips1"><link rel="stylesheet" href="player.css?v=music4"><script defer src="script.js?v=trips1"></script></head>
 <body class="subpage-body">
   <div class="site-frame">
     <header class="top-bar">
@@ -31,7 +31,7 @@
 
       <nav class="about-section-nav" aria-label="个人介绍分类">
         <a href="#profile">关于我</a>
-        <a href="#gallery">个人相册</a>
+        <a href="#gallery">地图相册</a>
         <a href="#bilibili">哔哩哔哩</a>
         <a href="#steam">Steam</a>
       </nav>
@@ -54,10 +54,10 @@
       <section class="about-hubs" aria-label="我的相册与账号">
         <article id="gallery" class="profile-panel gallery-panel reveal visible">
           <div class="profile-panel-heading">
-          <div><p class="tiny-label">MAP ALBUM</p><h2>地图相册</h2></div>
+          <div><p class="tiny-label">足迹拾光 · MAP ALBUM</p><h2>地图相册</h2></div>
             <span>把沿途的风景放回它发生的地方</span>
           </div>
-          <p class="map-album-intro">拖动、双击或双指缩放详细地图，搜索城市、景区或街道；选择正确的地点后定位。城市中心仅为大致位置。</p>
+          <p class="map-album-intro">用一张封面串起一段旅程。点地图上的封面，翻看同城相册或打开完整游记。</p>
           <form id="album-place-search" class="album-place-search" role="search">
             <label for="album-search-input">搜索地名</label>
             <input id="album-search-input" type="search" name="place" maxlength="100" placeholder="输入地名，例如：北京、杭州或西安" autocomplete="off" required>
@@ -65,6 +65,7 @@
           </form>
           <div id="album-search-results" class="album-search-results" role="status" aria-live="polite" hidden></div>
           <div class="map-album-toolbar">
+            <button id="trip-add" type="button">＋ 添加相册链接</button>
             <button id="album-add" type="button">＋ 添加照片</button>
             <button id="album-batch" type="button">＋ 批量导入 / 文件夹</button>
             <button id="album-reset-view" type="button">回到中国全图</button>
@@ -82,8 +83,8 @@
             </div>
             <aside class="map-album-sidebar" aria-label="地图照片">
               <div id="album-selected" class="album-selected"><span class="album-selected-glyph">✦</span><h3>从地图开始探索</h3><p>放大地图，选择一个地点，看看那里留下的照片。</p></div>
-              <div class="album-list-heading"><strong>已标记的照片</strong><span id="album-count">0 张</span></div>
-              <label class="album-filter-label">筛选照片<select id="album-filter"><option value="all">全部照片</option><option value="placed">已定位</option><option value="unplaced">待标记</option><option value="draft">本地草稿</option></select></label>
+              <div class="album-list-heading"><strong>旅行足迹</strong><span id="album-count">0 张</span></div>
+              <label class="album-filter-label">筛选<select id="album-filter"><option value="all">全部足迹</option><option value="trips">相册链接</option><option value="single">单张照片</option><option value="placed">已定位</option><option value="unplaced">待标记</option><option value="draft">本地草稿</option></select></label>
               <div id="album-photo-list" class="album-photo-list"><p class="album-empty">还没有标记照片。你可以先添加一张。</p></div>
             </aside>
           </div>
@@ -94,7 +95,7 @@
               <figure><img src="forest.jpeg" alt="森林与自然风景"><figcaption contenteditable="true" data-editable="photo-caption-3">在自然里慢慢呼吸</figcaption><button type="button" class="album-place-existing" data-image="forest.jpeg" data-caption="photo-caption-3">放到地图上</button></figure>
             </div>
           </details>
-          <p class="album-local-note">新照片和地点先保存在当前浏览器（不自动公开）。建议每批 50–100 张并定期导出 JSON 备份；发送导出文件给我即可协助更新公开相册。</p>
+          <p class="album-local-note">照片、封面和链接保存在当前浏览器。导出的 JSON 包含分享链接和位置，请妥善保管。</p>
           <dialog id="album-batch-editor" class="album-editor batch-editor">
             <div class="album-editor-head"><h3>批量导入地图相册</h3><button type="button" id="batch-close" aria-label="关闭">×</button></div>
             <p class="batch-note">选择多张照片或整个文件夹。JPEG 中的 GPS 坐标会自动读取；没有 GPS 的照片可以统一指定城市，或留待以后标记。照片只保存在当前浏览器，发布前请检查地点隐私。</p>
@@ -107,9 +108,20 @@
           <datalist id="album-city-options"></datalist>
           <dialog id="album-editor" class="album-editor"><form id="album-editor-form" method="dialog">
             <div class="album-editor-head"><h3>添加一张地图照片</h3><button type="button" id="album-editor-close" aria-label="关闭">×</button></div>
-            <label>照片标题<input id="album-title" name="title" maxlength="60" required placeholder="例如：冬日的街角"></label>
+            <label><span id="title-label">照片标题</span><input id="album-title" name="title" maxlength="60" required placeholder="例如：冬日的街角"></label>
             <label>地点名称<input id="album-place" name="place" maxlength="80" list="album-city-options" placeholder="例如：郑州；可暂时留空"></label>
-            <label id="album-file-label">选择照片<input id="album-file" name="photo" type="file" accept="image/*"></label>
+            <label id="album-file-label"><span id="file-caption">选择照片</span><input id="album-file" name="photo" type="file" accept="image/*"></label>
+            <fieldset id="trip-fields" hidden disabled>
+              <label>完整相册链接<input id="trip-url" type="url" required placeholder="https://…" autocomplete="off"></label>
+              <div class="trip-dates">
+                <label>出发日期<input id="trip-start" type="date"></label>
+                <label>结束日期<input id="trip-end" type="date"></label>
+              </div>
+              <label>照片数量（选填）<input id="trip-count" type="number" min="1" step="1" placeholder="例如 128"></label>
+              <label>旅行标签<input id="trip-tags" maxlength="80" placeholder="海边、夏日、徒步"></label>
+              <label>旅行随笔<textarea id="trip-note" rows="3" maxlength="800" placeholder="记下这段旅程里最难忘的一刻…"></textarea></label>
+              <p>仅保存封面和链接。请使用允许访问的分享网址，打开时沿用原相册的权限。</p>
+            </fieldset>
             <p class="album-pick-tip">优先使用照片 GPS；城市定位只是区域中心。精确位置可在详细地图选点，或输入 WGS84 经纬度。</p>
             <label>精确坐标（纬度, 经度）<input id="album-coordinate-input" placeholder="30.183333, 118.166667" inputmode="text"></label>
             <output id="album-coordinates">尚未选择地点</output>

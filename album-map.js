@@ -126,6 +126,36 @@
     return null;
   }
 
+  function albumUrl(raw) {
+    if (typeof raw !== 'string') return null;
+    try {
+      const url = new URL(raw);
+      if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) return null;
+      return url.href;
+    } catch { return null; }
+  }
+
+  function mapGroups(points, digits) {
+    const groups = new Map();
+    for (const point of points) {
+      const city = String(point.place || '').trim().replace(/市$/, '');
+      const key = point.albumUrl && city ? 'city:' + city :
+        point.lng.toFixed(digits) + ',' + point.lat.toFixed(digits);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(point);
+    }
+    // Merge coincident pins so photo groups remain accessible under a cover.
+    const pins = new Map();
+    for (const group of groups.values()) {
+      group.sort((a,b) => String(b.start || '').localeCompare(String(a.start || '')));
+      const key = group[0].lng.toFixed(digits) + ',' + group[0].lat.toFixed(digits);
+      if (!pins.has(key)) pins.set(key, []);
+      pins.get(key).push(...group);
+    }
+    for (const group of pins.values()) group.sort((a,b)=>Number(!!b.albumUrl)-Number(!!a.albumUrl));
+    return pins;
+  }
+
   function renderOffline(center = null) {
     const node = document.querySelector('#album-map');
     if (!node || !offline) return;
@@ -140,9 +170,19 @@
     const caption=document.createElement('p');caption.className='offline-caption';caption.textContent='备用示意地图 · 仅供区域浏览，不能精确选点';node.append(caption);
     const plot=document.createElement('div');plot.className='offline-plot';node.append(plot);
     if(landRings.length){const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 1000 1000');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');svg.classList.add('offline-land');landRings.forEach(ring=>{const path=document.createElementNS(ns,'path');path.setAttribute('d',ring.map(([lng,lat],i)=>{const [x,y]=xy({lng,lat});return `${i?'L':'M'}${(x*10).toFixed(1)},${(y*10).toFixed(1)}`;}).join(' ')+'Z');svg.append(path);});plot.append(svg);}
-    const put=(p,label,action,kind)=>{const [x,y]=xy(p);if(x<0||x>100||y<0||y>100)return;const b=document.createElement('button');b.type='button';b.className=`offline-pin ${kind}`;b.style.left=`${x}%`;b.style.top=`${y}%`;b.textContent=label;b.title=label;b.addEventListener('click',e=>{e.stopPropagation();if(choosingPoint) selectPoint(p);else action?.();});plot.append(b);};
-    const groups=new Map();points.forEach(p=>{const key=`${p.lng.toFixed(2)},${p.lat.toFixed(2)}`;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(p);});
-    groups.forEach(group=>put(group[0],`${group[0].place||'照片'} · ${group.length}`,()=>renderSelected(group[0]),'has-photos'));
+    const put=(p,label,action,kind)=>{const [x,y]=xy(p);if(x<0||x>100||y<0||y>100)return;const b=document.createElement('button');b.type='button';b.className=`offline-pin ${kind}`;b.style.left=`${x}%`;b.style.top=`${y}%`;b.textContent=label;b.title=label;b.addEventListener('click',e=>{e.stopPropagation();if(choosingPoint) selectPoint(p);else action?.();});plot.append(b);return b;};
+    for (const group of mapGroups(points,2).values()) {
+      const first = group[0];
+      const pin = put(first, (first.place || first.title) + ' · ' + group.length,
+        () => renderSelected(first,group), 'has-photos');
+      if (pin && first.albumUrl) {
+        const cover = document.createElement('img');
+        cover.alt = '';
+        cover.src = first.image;
+        pin.classList.add('trip-pin');
+        pin.prepend(cover);
+      }
+    }
     for(const name of ['北京','哈尔滨','乌鲁木齐','拉萨','西安','郑州','上海','成都','武汉','广州','昆明','海口']){const p=placeIndex?.[name];if(validPoint(p))put(p,name,()=>renderOffline({...p,place:name}),'city');}
     if(offlineCenter)put(offlineCenter,offlineCenter.place||'选中地点',()=>{},'selected');
   }
@@ -317,14 +357,24 @@
     if(currentGeneration!==generation)return;
     draftIds = new Set(drafts.map((photo) => photo.id));
     photos = [...new Map([...published, ...drafts].map((photo) => [photo.id, photo])).values()]
-      .filter((photo) => photo.image);
+      .filter(photo => photo.image && (!photo.albumUrl || albumUrl(photo.albumUrl)));
     renderPhotos();
+    const selected = document.querySelector('#album-selected');
+    if (selected.dataset.id) {
+      const active = photos.find(p => p.id === selected.dataset.id);
+      if (active) renderSelected(active);
+      else {
+        selected.textContent = '请选择地图上的照片或相册';
+        delete selected.dataset.id;
+      }
+    }
   }
 
-  function renderSelected(photo) {
+  function renderSelected(photo, pinGroup = []) {
     const box = document.querySelector('#album-selected');
     if (!box) return;
     box.replaceChildren();
+    box.dataset.id = photo.id;
     const image = document.createElement('img');
     image.src = photo.image;
     image.alt = photo.title;
@@ -338,11 +388,47 @@
       description.textContent = photo.description;
       box.append(description);
     }
-    if(validPoint(photo)){const same=photos.filter(p=>validPoint(p)&&Math.abs(p.lat-photo.lat)<.01&&Math.abs(p.lng-photo.lng)<.01);if(same.length>1){const group=document.createElement('div');group.className='album-group';same.forEach(p=>{const b=document.createElement('button');b.type='button';b.textContent=p.title;b.addEventListener('click',()=>renderSelected(p));group.append(b);});box.append(group);}}
+    if (photo.albumUrl) {
+      const meta = document.createElement('p');
+      meta.className = 'trip-meta';
+      const period = [photo.start,photo.end].filter(Boolean).join(' — ');
+      meta.textContent = [period,photo.count && photo.count+' 张照片',photo.tags].filter(Boolean).join(' · ');
+      const open = document.createElement('a');
+      open.href = albumUrl(photo.albumUrl);
+      open.target = '_blank';
+      open.rel = 'noopener noreferrer';
+      open.className = 'trip-open';
+      open.textContent = '打开完整相册 ↗';
+      box.append(meta,open);
+    }
+    const city = p => String(p.place || '').trim().replace(/市$/, '');
+    const related = photos.filter(p =>
+      pinGroup.includes(p) || p === photo ||
+      (photo.albumUrl && p.albumUrl && city(photo) && city(p) === city(photo)) ||
+      (validPoint(photo) && validPoint(p) && Math.abs(p.lat-photo.lat)<.01 && Math.abs(p.lng-photo.lng)<.01)
+    );
+    if (related.length > 1) {
+      const group = document.createElement('div');
+      group.className = 'album-group';
+      group.setAttribute('aria-label','同一地点的其他足迹');
+      related.sort((a,b) => String(b.start || '').localeCompare(String(a.start || '')));
+      for (const item of related) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = [item.start, item.title].filter(Boolean).join(' · ');
+        button.setAttribute('aria-current',String(item === photo));
+        button.onclick = () => renderSelected(item,related);
+        group.append(button);
+      }
+      box.append(group);
+      const active = group.querySelector('[aria-current=true]');
+      if (active) group.scrollTop = active.offsetTop - group.firstChild.offsetTop;
+    }
+    if (photo.albumUrl && window.innerWidth < 900) box.scrollIntoView({block:'nearest'});
   }
 
-  function focusPhoto(photo) {
-    renderSelected(photo);
+  function focusPhoto(photo, group = []) {
+    renderSelected(photo, group);
     if (!validPoint(photo)) return;
     if(offline){offlineZoom=Math.max(offlineZoom,4);renderOffline(photo);}else map?.easeTo({ center: [photo.lng, photo.lat], zoom: Math.max(map.getZoom(), ['city','area'].includes(photo.precision)?11:16), duration:450 });
   }
@@ -357,7 +443,9 @@
     const list = document.querySelector('#album-photo-list');
     const count = document.querySelector('#album-count');
     if (!list || !count) return;
-    count.textContent = `${photos.length} 张 · ${photos.filter(validPoint).length} 已定位`;
+    const trips = photos.filter(p=>p.albumUrl).length;
+    count.textContent = trips ? trips+' 本相册 · '+(photos.length-trips)+' 张单照' :
+      photos.length+' 张 · '+photos.filter(validPoint).length+' 已定位';
     list.replaceChildren();
     if (!photos.length) {
       const empty = document.createElement('p');
@@ -366,7 +454,7 @@
       list.append(empty);
     }
     const filter=document.querySelector('#album-filter')?.value||'all';
-    photos.filter(p=>filter==='all'||(filter==='placed'&&validPoint(p))||(filter==='unplaced'&&!validPoint(p))||(filter==='draft'&&draftIds.has(p.id))).forEach((photo) => {
+    photos.filter(p=>filter==='all'||(filter==='trips'&&p.albumUrl)||(filter==='single'&&!p.albumUrl)||(filter==='placed'&&validPoint(p))||(filter==='unplaced'&&!validPoint(p))||(filter==='draft'&&draftIds.has(p.id))).forEach((photo) => {
       const row = document.createElement('div');
       row.className = 'album-photo-row';
       const button = document.createElement('button');
@@ -380,6 +468,7 @@
       title.textContent = photo.title;
       const place = document.createElement('small');
       place.textContent = validPoint(photo) ? (photo.place || '查看地点') : '待标记地点';
+      if (photo.albumUrl) place.textContent = '相册 · ' + place.textContent;
       text.append(title, place);
       button.append(image, text);
       button.addEventListener('click', () => focusPhoto(photo), { signal: listeners.signal });
@@ -403,8 +492,7 @@
     markers = [];
     if (offline) {renderOffline();return;}
     if (!map) return;
-    const groups=new Map();
-    photos.filter(validPoint).forEach(photo=>{const key=`${photo.lng.toFixed(4)},${photo.lat.toFixed(4)}`;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(photo);});
+    const groups = mapGroups(photos.filter(validPoint),4);
     groups.forEach(group => {
       const photo=group[0];
       const pin = document.createElement('button');
@@ -415,14 +503,27 @@
       thumbnail.src = photo.image;
       thumbnail.alt = '';
       pin.append(thumbnail);
+      if (photo.albumUrl) pin.classList.add('trip-cover-pin');
       if(group.length>1){const badge=document.createElement('span');badge.className='album-pin-count';badge.textContent=group.length;pin.append(badge);}
-      pin.addEventListener('click', (event) => { event.stopPropagation(); focusPhoto(photo); }, { signal: listeners.signal });
+      pin.addEventListener('click', (event) => { event.stopPropagation(); focusPhoto(photo,group); }, { signal: listeners.signal });
       markers.push(new window.albumMapLibre.Marker({ element: pin, anchor: 'bottom' }).setLngLat([photo.lng, photo.lat]).addTo(map));
     });
   }
 
-  function prepareEditor(image = '', title = '', photo = null) {
+  function prepareEditor(image = '', title = '', photo = null, trip = Boolean(photo?.albumUrl)) {
     const dialog = document.querySelector('#album-editor');
+    const fields = dialog.querySelector('#trip-fields');
+    fields.disabled = fields.hidden = !trip;
+    dialog.querySelector('h3').textContent = (photo?'编辑':'添加') + (trip?'相册链接':'地图照片');
+    dialog.querySelector('#title-label').textContent = trip?'相册名称':'照片标题';
+    dialog.querySelector('#file-caption').textContent = trip?(image?'更换封面（选填）':'选择一张封面'):'选择照片';
+    dialog.querySelector('[type=submit]').textContent = trip?'保存相册':'保存照片';
+    dialog.querySelector('.album-pick-tip').textContent = trip ?
+      '先按城市定位，也可手动指定坐标。填写相同城市名的相册会归在一起。' :
+      '优先使用照片 GPS，也可按城市定位或在地图上选点。';
+    for (const [id,key] of Object.entries({url:'albumUrl',start:'start',end:'end',count:'count',tags:'tags',note:'description'})) {
+      dialog.querySelector(`#trip-${id}`).value = photo?.[key] || '';
+    }
     existingImage = image;
     editingId = photo?.id || null;
     choosingPoint = false;
@@ -433,10 +534,11 @@
     document.querySelector('#album-place').value = photo?.place || '';
     document.querySelector('#album-coordinate-input').value = chosenPoint?`${chosenPoint.lat}, ${chosenPoint.lng}`:'';
     document.querySelector('#album-file').value = '';
-    document.querySelector('#album-file-label').hidden = Boolean(image);
+    document.querySelector('#album-file-label').hidden = Boolean(image) && !trip;
     document.querySelector('#album-coordinates').textContent = chosenPoint ? `${chosenPoint.lat.toFixed(5)}°, ${chosenPoint.lng.toFixed(5)}°` : '尚未选择地点';
     document.querySelector('#album-editor-error').textContent = '';
     dialog.showModal();
+    dialog.scrollTop = 0;
   }
 
   async function compressImage(file) {
@@ -455,9 +557,15 @@
   }
 
   function loadMapLibrary() {
+    if (!document.querySelector('#maplibre-album-css')) {
+      const css = document.createElement('link');
+      css.id = 'maplibre-album-css';
+      css.rel = 'stylesheet';
+      css.href = 'leaflet.css?v=1.9.4';
+      document.head.append(css);
+    }
     if(libraryPromise)return libraryPromise;
     libraryPromise=new Promise((resolve,reject)=>{
-      if(!document.querySelector('#maplibre-album-css')){const css=document.createElement('link');css.id='maplibre-album-css';css.rel='stylesheet';css.href='leaflet.css?v=1.9.4';document.head.append(css);}
       if(window.L){resolve(window.L);return;}
       const script=document.createElement('script');
       const timer=setTimeout(()=>{script.remove();reject(new Error('地图组件加载超时'));},5000);
@@ -507,6 +615,7 @@
     const dialog = document.querySelector('#album-editor');
     document.querySelector('#album-place-search').addEventListener('submit', searchPlace, { signal });
     document.querySelector('#album-add').addEventListener('click', () => prepareEditor(), { signal });
+    document.querySelector('#trip-add')?.addEventListener('click', () => prepareEditor('', '', null, true), {signal});
     const batchDialog=document.querySelector('#album-batch-editor');batch=[];batchBusy=false;
     document.querySelector('#album-batch').addEventListener('click',()=>{renderBatch();batchDialog.showModal();},{signal});
     document.querySelector('#batch-close').addEventListener('click',()=>batchDialog.close(),{signal});
@@ -541,7 +650,7 @@
     },{signal});
     document.querySelector('#album-city-place').addEventListener('click',async()=>{try{const pt=await cityPoint(document.querySelector('#album-place').value);if(!pt)throw new Error('未找到城市，请输入完整城市名称');selectPoint(pt);if(offline)renderOffline(pt);else map?.flyTo({center:[pt.lng,pt.lat],zoom:10});}catch(e){document.querySelector('#album-editor-error').textContent=e.message;}},{signal});
     document.querySelector('#album-import').addEventListener('click',()=>document.querySelector('#album-import-file').click(),{signal});
-    document.querySelector('#album-import-file').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{const data=JSON.parse(await file.text());if(!Array.isArray(data.photos))throw new Error('无效相册文件');const items=data.photos.filter(p=>p&&typeof p.id==='string'&&typeof p.title==='string'&&typeof p.image==='string'&&(/^(data:image\/(jpeg|png|webp);base64,)/i.test(p.image)||/^[\w-]+\.(jpe?g|png|webp)$/i.test(p.image))&&((p.lat==null&&p.lng==null)||validPoint(p)));const existing=new Set((await readDrafts()).map(p=>p.id));const fresh=items.filter(p=>!existing.has(p.id));await writeBatch(fresh);await loadPhotos();status.hidden=false;status.textContent=`已恢复 ${fresh.length} 张本地草稿，原有草稿未覆盖。`;}catch(_){status.hidden=false;status.textContent='恢复失败：请选择有效的相册 JSON 文件。';}},{signal});
+    document.querySelector('#album-import-file').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{const data=JSON.parse(await file.text());if(!Array.isArray(data.photos))throw new Error('无效相册文件');const items=data.photos.filter(p=>p&&(!p.albumUrl||albumUrl(p.albumUrl))&&typeof p.id==='string'&&typeof p.title==='string'&&typeof p.image==='string'&&(/^(data:image\/(jpeg|png|webp);base64,)/i.test(p.image)||/^[\w-]+\.(jpe?g|png|webp)$/i.test(p.image))&&((p.lat==null&&p.lng==null)||validPoint(p)));const existing=new Set((await readDrafts()).map(p=>p.id));const fresh=items.filter(p=>!existing.has(p.id));await writeBatch(fresh);await loadPhotos();status.hidden=false;status.textContent=`已恢复 ${fresh.length} 张本地草稿，原有草稿未覆盖。`;}catch(_){status.hidden=false;status.textContent='恢复失败：请选择有效的相册 JSON 文件。';}},{signal});
     document.querySelector('#album-reset-view').addEventListener('click', showChina, { signal });
     document.querySelector('#album-filter').addEventListener('change',renderPhotos,{signal});
     document.querySelector('#album-zoom-in').addEventListener('click',()=>{if(offline){offlineZoom=Math.min(8,offlineZoom*1.5);renderOffline();}else map?.zoomIn();},{signal});
@@ -562,19 +671,43 @@
       const place = document.querySelector('#album-place').value.trim();
       const file = document.querySelector('#album-file').files[0];
       const error = document.querySelector('#album-editor-error');
-      if (!existingImage && !file) { error.textContent = '请选择一张照片。'; return; }
+      const trip = !dialog.querySelector('#trip-fields').disabled;
+      const value = name => dialog.querySelector(`#trip-${name}`).value.trim();
+      const url = albumUrl(value('url'));
+      const original = photos.find(p=>p.id===editingId) || {};
+      if (!title) {error.textContent='请输入名称。';return;}
+      if (!existingImage && !file) {error.textContent=trip?'请选择相册封面。':'请选择一张照片。';return;}
+      if (trip && !url) {error.textContent='请填写完整的 HTTPS 或 HTTP 相册网址。';return;}
+      if (trip && value('start') && value('end') && value('start')>value('end')) {
+        error.textContent='结束日期须在出发日期当天或之后。';return;
+      }
+      const save = dialog.querySelector('[type=submit]');
+      if (save.disabled) return;
+      save.disabled = true;
       try {
-        const image = existingImage || await compressImage(file);
-        const automatic = chosenPoint || (file ? await readGPS(file) : null) || (place ? await cityPoint(place).catch(()=>null) : null);
-        const original=photos.find(p=>p.id===editingId)||{};
-        const photo = { ...original, id: editingId || crypto.randomUUID(), title, place, image, lng: automatic?.lng ?? null, lat: automatic?.lat ?? null, precision:automatic?.precision|| (automatic?'coordinates':null) };
+        let automatic = chosenPoint;
+        if (trip && place && (!automatic || (original.place !== place && automatic.lat === original.lat && automatic.lng === original.lng))) {
+          automatic = await cityPoint(place).catch(()=>null);
+        }
+        if (trip && !automatic) {
+          error.textContent='请填写可识别的城市名，或使用坐标、地图选点。';return;
+        }
+        if (!trip) automatic ||= (file ? await readGPS(file) : null) || (place ? await cityPoint(place).catch(()=>null) : null);
+        const image = file ? await compressImage(file) : existingImage;
+        const photo = { ...original, id: editingId || crypto.randomUUID(), title, place, image,
+          lng: automatic?.lng ?? null, lat: automatic?.lat ?? null, precision:automatic?.precision|| (automatic?'coordinates':null) };
+        if (trip) Object.assign(photo,{albumUrl:url,start:value('start'),end:value('end'),count:value('count'),
+          tags:value('tags'),description:value('note')});
+        if (!dialog.open || currentGeneration !== generation) return;
         await writeDraft(photo);
+        if (currentGeneration !== generation) return;
         dialog.close();
         previewMarker?.remove();
         previewMarker = null;
         await loadPhotos();
         focusPhoto(photo);
       } catch (_) { error.textContent = '保存失败，请检查图片或浏览器存储空间。'; }
+      finally {save.disabled=false;}
     }, { signal });
 
     offline=true;onlineLoading=false;offlineCenter=null;offlineZoom=1;status.hidden=true;renderOffline();loadPhotos();
