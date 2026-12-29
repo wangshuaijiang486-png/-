@@ -4,12 +4,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>站主后台 · 伊卡洛斯</title>
-<link rel="stylesheet" href="desk.css?v=desk1">
+<link rel="stylesheet" href="styles.css?v=20261224-1">
+<link rel="stylesheet" href="album-enhancements.css?v=cloud1">
+<link rel="stylesheet" href="journal.css">
+<link rel="stylesheet" href="desk.css?v=studio2">
 <link rel="stylesheet" href="player.css?v=music4">
-<script defer src="script.js?v=desk1"></script>
+<script defer src="script.js?v=studio2"></script>
 </head>
 <body class="forest-desk">
-<header class="desk-bar"><a href="home.html"><b>伊</b> 我的小天地</a><div><a href="about.html#gallery">地图相册 ↗</a><button id="desk-out" hidden>退出登录</button></div></header>
+<header class="desk-bar"><a href="home.html"><b>伊</b> 我的小天地</a><div><a href="about.html#gallery">公开相册 ↗</a><button id="desk-out" hidden>退出登录</button></div></header>
 <main id="desk">
 <section id="gate">
   <div class="desk-landscape"><small>ICARUS &nbsp; / &nbsp; PRIVATE SPACE</small><h1>站主后台</h1><p>在这里，给森林添一页新故事。</p></div>
@@ -25,10 +28,117 @@
   <div class="desk-top"><div><small>ICARUS &nbsp; / &nbsp; STUDIO</small><h1>站主后台</h1></div>
     <button id="new-post" class="primary">＋ 新增内容</button>
   </div>
-  <div class="desk-grid">
+  <nav id="studio-nav" aria-label="站主管理">
+    <button data-panel="overview">管理首页</button><button data-panel="life">林间步履</button><button data-panel="knowledge">神经漫游</button>
+    <button data-panel="games">人间游乐场</button><button data-panel="album">地图相册</button><button data-panel="other">拾叶集</button>
+    <button data-panel="files">文件资源</button><button data-panel="pages">网站设置</button><button data-panel="privacy">隐私与发布</button><button data-panel="local">本机旧记录</button>
+  </nav>
+  <div id="overview" hidden>
+    <div id="metrics"></div>
+    <div class="quick"><h2>快捷记录</h2><button data-panel="knowledge">＋ 写学习笔记</button><button data-panel="life">＋ 健身签到</button><button data-panel="album">＋ 添加照片或相册</button><button data-panel="files">＋ 上传文件</button></div>
+    <h2>最近更新</h2><div id="recent"></div>
+  </div>
+  <section id="archive" hidden><h2>本机旧记录</h2><p>仅查看当前浏览器中的旧数据。选择单条记录带入编辑区，核对后再保存到云端，原记录不会被改写。旧相册请在「地图相册」中迁移。</p><button id="local-export">备份本机文字与签到</button><div id="old-list"></div></section>
+  <div id="map-workshop" hidden></div>
+  <template id="gallery-template"><article id="gallery" class="profile-panel gallery-panel">
+          <div class="profile-panel-heading">
+          <div><p class="tiny-label">足迹拾光 · MAP ALBUM</p><h2>地图相册</h2></div>
+            <span>把沿途的风景放回它发生的地方</span>
+          </div>
+          <p class="map-album-intro">用一张封面串起一段旅程。点地图上的封面，翻看同城相册或打开完整游记。</p>
+          <form id="album-place-search" class="album-place-search" role="search">
+            <label for="album-search-input">搜索地名</label>
+            <input id="album-search-input" type="search" name="place" maxlength="100" placeholder="输入地名，例如：北京、杭州或西安" autocomplete="off" required>
+            <button type="submit">定位</button>
+          </form>
+          <div id="album-search-results" class="album-search-results" role="status" aria-live="polite" hidden></div>
+          <section id="forest-sync" hidden aria-label="相册同步">
+            <div class="map-album-toolbar">
+
+              <button id="sync-refresh" type="button">刷新云端</button>
+              <button id="migrate-open" data-owner hidden type="button">迁移本机记录</button>
+
+            </div>
+            <span id="sync-status" role="status">正在同步…</span>
+            <dialog id="sync-migrate" class="album-editor">
+              <div class="album-editor-head"><h3>迁移至云端私密相册</h3><button type="button" data-close aria-label="关闭迁移">×</button></div>
+              <p>会先下载待迁移记录的备份。原始草稿留在本机，只在登录后的后台读取。</p>
+              <div id="sync-list"></div>
+              <p id="sync-result" role="status"></p>
+              <div class="album-editor-actions"><button id="migrate-save" type="button">备份并私密同步</button></div>
+            </dialog>
+          </section>
+          <div class="map-album-toolbar">
+            <button id="trip-add" type="button">＋ 添加相册链接</button>
+            <button id="album-add" type="button">＋ 添加照片</button>
+            <button id="album-batch" type="button">＋ 批量导入 / 文件夹</button>
+            <button id="album-reset-view" type="button">回到中国全图</button>
+            <button id="album-export" type="button">备份我的相册</button>
+            <button id="album-import" type="button">恢复相册 JSON</button>
+            <input id="album-import-file" type="file" accept=".json,application/json" hidden>
+            <button id="album-online-map" type="button">加载详细地图</button>
+            <button id="album-zoom-in" type="button" aria-label="放大地图">＋ 放大</button>
+            <button id="album-zoom-out" type="button" aria-label="缩小地图">－ 缩小</button>
+          </div>
+          <div class="map-album-layout">
+            <div class="map-album-map-wrap">
+              <div id="album-map" aria-label="中国地图相册，可缩放并点击照片标记" role="region"></div>
+              <p id="album-map-status" class="map-album-status" role="status">地图加载中…</p>
+            </div>
+            <aside class="map-album-sidebar" aria-label="地图照片">
+              <div id="album-selected" class="album-selected"><span class="album-selected-glyph">✦</span><h3>从地图开始探索</h3><p>放大地图，选择一个地点，看看那里留下的照片。</p></div>
+              <div class="album-list-heading"><strong>旅行足迹</strong><span id="album-count">0 张</span></div>
+              <label class="album-filter-label">筛选<select id="album-filter"><option value="all">全部足迹</option><option value="trips">相册链接</option><option value="single">单张照片</option><option value="placed">已定位</option><option value="unplaced">待标记</option><option value="draft">本地草稿</option></select></label>
+              <div id="album-photo-list" class="album-photo-list"><p class="album-empty">还没有标记照片。</p></div>
+            </aside>
+          </div>
+          <details class="album-unplaced"><summary>现有照片 · 待标记拍摄地点</summary>
+            <div class="photo-grid">
+              <figure class="photo-main"><img src="avatar-sunset.jpg" alt="粉紫色晚霞下的河景"><figcaption data-editable="photo-caption-1">晚霞落进河面的时候</figcaption><button type="button" class="album-place-existing" data-image="avatar-sunset.jpg" data-caption="photo-caption-1">放到地图上</button></figure>
+              <figure><img src="forest-home.jpg" alt="阳光下的绿色森林"><figcaption data-editable="photo-caption-2">森林里的光</figcaption><button type="button" class="album-place-existing" data-image="forest-home.jpg" data-caption="photo-caption-2">放到地图上</button></figure>
+              <figure><img src="forest.jpeg" alt="森林与自然风景"><figcaption data-editable="photo-caption-3">在自然里慢慢呼吸</figcaption><button type="button" class="album-place-existing" data-image="forest.jpeg" data-caption="photo-caption-3">放到地图上</button></figure>
+            </div>
+          </details>
+          <p class="album-local-note">批量导入先存为本地草稿，可点「迁移本机记录」私密同步。备份包含链接和位置，请妥善保管。</p>
+          <dialog id="album-batch-editor" class="album-editor batch-editor">
+            <div class="album-editor-head"><h3>批量导入地图相册</h3><button type="button" id="batch-close" aria-label="关闭">×</button></div>
+            <p class="batch-note">选择多张照片或整个文件夹。JPEG 中的 GPS 坐标会自动读取；没有 GPS 的照片可以统一指定城市，或留待以后标记。照片只保存在当前浏览器，发布前请检查地点隐私。</p>
+            <div class="batch-drop" id="batch-drop"><strong>拖入照片到这里</strong><div class="batch-file-actions"><label>选多张照片<input id="batch-files" type="file" multiple accept="image/*"></label><label>选整个文件夹<input id="batch-folder" type="file" webkitdirectory multiple></label></div></div>
+            <div class="batch-assign"><label>统一地点（输入城市名）<input id="batch-city" list="album-city-options" placeholder="例如：郑州"></label><button id="batch-apply-missing" type="button">给无 GPS 照片指定地点</button><button id="batch-apply-all" type="button">给全部照片指定地点</button></div>
+            <p id="batch-status" class="batch-note" role="status" aria-live="polite">尚未选择照片</p>
+            <div id="batch-preview" class="batch-preview"></div>
+            <div class="album-editor-actions"><button id="batch-clear" type="button">清空待导入列表</button><button id="batch-save" type="button" disabled>保存为相册草稿</button></div>
+          </dialog>
+          <datalist id="album-city-options"></datalist>
+          <dialog id="album-editor" class="album-editor"><form id="album-editor-form" method="dialog">
+            <div class="album-editor-head"><h3>添加一张地图照片</h3><button type="button" id="album-editor-close" aria-label="关闭">×</button></div>
+            <label hidden>保存范围<select id="sync-level"><option value="local">本地草稿</option><option value="private">云端私密 · 仅站主</option><option value="public">云端公开 · 所有访客</option></select></label>
+            <label><span id="title-label">照片标题</span><input id="album-title" name="title" maxlength="60" required placeholder="例如：冬日的街角"></label>
+            <label>地点名称<input id="album-place" name="place" maxlength="80" list="album-city-options" placeholder="例如：郑州；可暂时留空"></label>
+            <label id="album-file-label"><span id="file-caption">选择照片</span><input id="album-file" name="photo" type="file" accept="image/*"></label>
+            <fieldset id="trip-fields" hidden disabled>
+              <label>完整相册链接<input id="trip-url" type="url" required placeholder="https://…" autocomplete="off"></label>
+              <div class="trip-dates">
+                <label>出发日期<input id="trip-start" type="date"></label>
+                <label>结束日期<input id="trip-end" type="date"></label>
+              </div>
+              <label>照片数量（选填）<input id="trip-count" type="number" min="1" step="1" placeholder="例如 128"></label>
+              <label>旅行标签<input id="trip-tags" maxlength="80" placeholder="海边、夏日、徒步"></label>
+              <label>旅行随笔<textarea id="trip-note" rows="3" maxlength="800" placeholder="记下这段旅程里最难忘的一刻…"></textarea></label>
+              <p>仅保存封面和链接。请使用允许访问的分享网址，打开时沿用原相册的权限。</p>
+            </fieldset>
+            <p class="album-pick-tip">优先使用照片 GPS；城市定位只是区域中心。精确位置可在详细地图选点，或输入 WGS84 经纬度。</p>
+            <label>精确坐标（纬度, 经度）<input id="album-coordinate-input" placeholder="30.183333, 118.166667" inputmode="text"></label>
+            <output id="album-coordinates">尚未选择地点</output>
+            <p id="album-editor-error" class="album-editor-error" role="alert"></p>
+            <div class="album-editor-actions"><button type="button" id="album-coordinate-place">使用坐标</button><button type="button" id="album-city-place">按城市定位</button><button type="button" id="album-pick-place">在地图上选点</button><button type="submit">保存照片</button></div>
+          </form></dialog>
+        </article></template>
+  <div class="desk-grid" id="post-panel" hidden>
     <aside>
-      <div class="shelf-bar"><h2>内容库</h2><button id="desk-sync">刷新</button></div>
+      <div class="shelf-bar"><h2 id="collection-title">内容库</h2><button id="desk-sync">刷新</button></div>
       <select aria-label="筛选栏目" id="filter"></select>
+      <select id="scope" aria-label="筛选可见范围"><option value="">全部状态</option><option value="draft">草稿</option><option value="private">私密</option><option value="public">公开</option></select>
       <input id="find-post" type="search" placeholder="搜索标题、正文、链接、文件名" aria-label="搜索内容">
       <div id="collection"></div>
     </aside>
@@ -39,6 +149,21 @@
           <label>所在栏目<select id="destination"></select></label>
           <label>内容类型<select id="slot"></select></label>
         </div>
+        <div id="study-fields" hidden>
+          <div class="desk-pair"><label>记录类型<select id="study-kind"><option>学习笔记</option><option>学习动态</option><option>学习资料</option><option>科研记录</option><option>文献精读</option><option>复习卡片</option></select></label>
+          <label>章节<select id="study-topic"></select></label></div>
+          <div class="desk-pair"><label>标签<input id="study-tags" maxlength="160"></label><label>关联资料<input id="study-source" maxlength="250" list="sources"><datalist id="sources"></datalist></label></div>
+          <div class="desk-pair"><label>页码或学习进度<input id="study-page" maxlength="100"></label><label><input type="checkbox" id="study-review"> 待复习</label></div>
+        </div>
+        <label id="record-day">记录日期<input type="date" id="record-date"></label>
+        <section id="training" hidden>
+          <div class="journal"><div id="owner-calendar"></div>
+          <div class="tools"><button type="button" id="check" aria-pressed="true">✓ 签到</button><button type="button" id="clearInk">清除涂鸦</button></div>
+          <canvas width="680" height="340" aria-label="手写签到板"></canvas><small>点日历选择日期，用手指或鼠标签到。</small></div>
+          <div class="desk-pair"><label>重量（kg）<input id="kg" type="number" step="any" min="0"></label><label>组数<input id="sets" type="number" min="1"></label>
+          <label>每组次数<input id="reps" type="number" min="1"></label><label>时长（分钟）<input id="mins" type="number" min="0" step="any"></label></div>
+        </section>
+        <label id="category">分类<input id="category-name" maxlength="60" list="categories" placeholder="输入新分类或选择已有分类"><datalist id="categories"></datalist></label>
         <label id="headline">标题<input id="post-title" required maxlength="150" placeholder="给这条记录起个名字"></label>
         <label>正文或批注<textarea id="post-body" rows="5" maxlength="50000" placeholder="记录今天的收获…"></textarea></label>
         <div id="resources">
@@ -47,9 +172,9 @@
           <p>图片、PDF、Office、文本、ZIP、MP3、MP4。最多 10 个，每个不超过 50 MB。保存时上传。</p>
           <div id="file-list"></div>
         </div>
-        <p id="text-tip" hidden>公开后替换页面对应文字。转为私密后，访客将看到原版文字。本机草稿优先显示。</p>
+        <p id="text-tip" hidden>公开后替换页面对应文字。转为私密后，访客将看到原版文字。</p>
         <div class="desk-actions">
-          <select aria-label="可见范围" id="visibility"><option value="private">仅站主可见</option><option value="public">公开给访客</option></select>
+          <select aria-label="可见范围" id="visibility"><option value="private">仅站主可见</option><option value="draft">草稿</option><option value="public">公开给访客</option></select>
           <button class="primary" id="store-post">保存到云端</button>
         </div>
         <p>请勿上传患者信息、未公开科研数据或账号密码。原有签到和学习笔记仍保存在原浏览器。</p>

@@ -365,7 +365,7 @@
       if (response.ok) published = (await response.json()).photos || [];
     } catch (_) {}
     let drafts = [];
-    try { drafts = await readDrafts(); }
+    try { if(cloud?.owner())drafts = await readDrafts(); }
     catch (_) { const status=document.querySelector('#album-map-status');if(status)status.textContent = '浏览器未开放本地存储；地图仍可浏览。'; }
     if(currentGeneration!==generation)return;
     if (id!==loadId) return;
@@ -466,7 +466,7 @@
     if (!photos.length) {
       const empty = document.createElement('p');
       empty.className = 'album-empty';
-      empty.textContent = '还没有标记照片。你可以先添加一张。';
+      empty.textContent = '暂时没有可展示的足迹。';
       list.append(empty);
     }
     const filter=document.querySelector('#album-filter')?.value||'all';
@@ -549,7 +549,7 @@
     if (level) {
       level.parentElement.hidden = !cloud?.owner();
       level.options[0].disabled = Boolean(photo?.cloud);
-      level.value = photo?.cloud ? (photo.cloud.visible?'public':'private') : (cloud?.owner() && !photo?'private':'local');
+      level.value = photo?.cloud ? (photo.cloud.visible?'public':'private') : (!photo?'private':'local');
     }
     existingImage = image;
     editingId = photo?.id || null;
@@ -641,18 +641,19 @@
     const status = document.querySelector('#album-map-status');
     const dialog = document.querySelector('#album-editor');
     if (document.querySelector('#forest-sync') && location.protocol !== 'file:') {
-      import('./album-cloud.js?v=desk1').then(async module=>{
+      import('./album-cloud.js?v=studio2').then(async module=>{
         if(signal.aborted)return;
         const connection = await module.connect({signal,reload:loadPhotos,drafts:readDrafts,compress:compressImage,backup});
-        if(!signal.aborted) cloud=connection;
+        if(!signal.aborted){cloud=connection;await loadPhotos();}
       }).catch(()=>{
         if(signal.aborted)return;
-        document.querySelector('#sync-status').textContent='同步暂时不可用，仍可使用本地草稿。';
+        document.querySelector('#sync-status').textContent='相册同步暂不可用，请刷新重试。';
         document.querySelector('#forest-sync').hidden=false;
-        document.querySelector('#forest-sync .map-album-toolbar').hidden=true;
+
       });
     }
     document.querySelector('#album-place-search').addEventListener('submit', searchPlace, { signal });
+    if(dialog){
     document.querySelector('#album-add').addEventListener('click', () => prepareEditor(), { signal });
     document.querySelector('#trip-add')?.addEventListener('click', () => prepareEditor('', '', null, true), {signal});
     const batchDialog=document.querySelector('#album-batch-editor');batch=[];batchBusy=false;
@@ -664,7 +665,9 @@
     document.querySelector('#batch-clear').addEventListener('click',()=>{batch=[];renderBatch();},{signal});
     document.querySelector('#batch-apply-missing').addEventListener('click',()=>assignBatch(false),{signal});document.querySelector('#batch-apply-all').addEventListener('click',()=>assignBatch(true),{signal});
     document.querySelector('#batch-save').addEventListener('click',async()=>{if(batchBusy||!batch.length)return;batchBusy=true;renderBatch();try{const known=new Set((await readDrafts()).map(p=>p.sourceKey).filter(Boolean));const items=batch.filter(p=>!known.has(p.sourceKey));await writeBatch(items);batch=[];batchBusy=false;renderBatch();batchDialog.close();await loadPhotos();status.hidden=false;status.textContent=`已保存 ${items.length} 张草稿，重复文件未再次导入。`;}catch(e){batchBusy=false;renderBatch();document.querySelector('#batch-status').textContent='保存失败：存储空间可能不足，可分批导入。待导入照片仍保留。';}},{signal});
-    loadPlaces().then(places=>{if(generation!==currentGeneration)return;const list=document.querySelector('#album-city-options');Object.keys(places).sort((a,b)=>a.localeCompare(b,'zh')).forEach(name=>{const option=document.createElement('option');option.value=name;list.append(option);});if(offline)renderOffline();}).catch(()=>{});
+    }
+    loadPlaces().then(places=>{if(generation!==currentGeneration)return;const list=document.querySelector('#album-city-options');if(!list){if(offline)renderOffline();return;}Object.keys(places).sort((a,b)=>a.localeCompare(b,'zh')).forEach(name=>{const option=document.createElement('option');option.value=name;list.append(option);});if(offline)renderOffline();}).catch(()=>{});
+    if(dialog){
     document.querySelectorAll('.album-place-existing').forEach((button) => {
       button.addEventListener('click', () => {
         const caption = document.querySelector(`[data-editable="${button.dataset.caption}"]`);
@@ -690,10 +693,12 @@
     document.querySelector('#album-city-place').addEventListener('click',async()=>{try{const pt=await cityPoint(document.querySelector('#album-place').value);if(!pt)throw new Error('未找到城市，请输入完整城市名称');selectPoint(pt);if(offline)renderOffline(pt);else map?.flyTo({center:[pt.lng,pt.lat],zoom:10});}catch(e){document.querySelector('#album-editor-error').textContent=e.message;}},{signal});
     document.querySelector('#album-import').addEventListener('click',()=>document.querySelector('#album-import-file').click(),{signal});
     document.querySelector('#album-import-file').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{const data=JSON.parse(await file.text());if(!Array.isArray(data.photos))throw new Error('无效相册文件');const items=data.photos.filter(p=>p&&(!p.albumUrl||albumUrl(p.albumUrl))&&typeof p.id==='string'&&typeof p.title==='string'&&typeof p.image==='string'&&(/^(data:image\/(jpeg|png|webp);base64,)/i.test(p.image)||/^[\w-]+\.(jpe?g|png|webp)$/i.test(p.image))&&((p.lat==null&&p.lng==null)||validPoint(p)));const existing=new Set((await readDrafts()).map(p=>p.id));const fresh=items.filter(p=>!existing.has(p.id));await writeBatch(fresh.map(({cloud,...item})=>item));await loadPhotos();status.hidden=false;status.textContent=`已恢复 ${fresh.length} 张本地草稿，原有草稿未覆盖。`;}catch(_){status.hidden=false;status.textContent='恢复失败：请选择有效的相册 JSON 文件。';}},{signal});
+    }
     document.querySelector('#album-reset-view').addEventListener('click', showChina, { signal });
     document.querySelector('#album-filter').addEventListener('change',renderPhotos,{signal});
     document.querySelector('#album-zoom-in').addEventListener('click',()=>{if(offline){offlineZoom=Math.min(8,offlineZoom*1.5);renderOffline();}else map?.zoomIn();},{signal});
     document.querySelector('#album-zoom-out').addEventListener('click',()=>{if(offline){offlineZoom=Math.max(1,offlineZoom/1.5);renderOffline();}else map?.zoomOut();},{signal});
+    if(dialog){
     document.querySelector('#album-export').addEventListener('click', async () => {
       const drafts = await readDrafts();
       if(cloud?.owner() && !cloud.ready()) {
@@ -713,7 +718,8 @@
       const value = name => dialog.querySelector(`#trip-${name}`).value.trim();
       const url = albumUrl(value('url'));
       const original = editingPhoto || {};
-      const level = dialog.querySelector('#sync-level')?.value || 'local';
+      if(!cloud?.owner()){error.textContent='请等待站主验证完成，或重新登录。';return;}
+      const level = dialog.querySelector('#sync-level').value;
       if(level==='public' && !confirm('将公开封面、地点坐标、随笔和分享链接。确认让所有访客查看吗？'))return;
       if (!title) {error.textContent='请输入名称。';return;}
       if (!existingImage && !file) {error.textContent=trip?'请选择相册封面。':'请选择一张照片。';return;}
@@ -754,6 +760,7 @@
       finally {save.disabled=false;}
     }, { signal });
 
+    }
     offline=true;onlineLoading=false;offlineCenter=null;offlineZoom=1;status.hidden=true;renderOffline();loadPhotos();
     fetch('album-land.json').then(r=>{if(!r.ok)throw new Error('land');return r.json();}).then(data=>{if(currentGeneration===generation){landRings=data.rings||[];if(offline)renderOffline();}}).catch(()=>{});
     const activateOnline = async () => {
@@ -793,7 +800,7 @@
       if (currentGeneration !== generation) return;
       clearTimeout(slowMapTimer);map?.remove();map=null;offline=true;onlineLoading=false;renderOffline();button.disabled=false;button.textContent='重试详细地图';
       status.hidden = false;
-      status.textContent = '详细地图未能加载，已保留离线地点示意；导入、搜索城市和编辑照片不受影响。';
+      status.textContent = '详细地图未能加载，已保留离线地点示意；可继续搜索城市和浏览照片。';
     }
     };
     document.querySelector('#album-online-map').addEventListener('click',activateOnline,{signal});
@@ -817,6 +824,7 @@
     markers = [];
     map?.remove();
     map = null;
+    photos=[];draftIds.clear();batch=[];existingImage='';editingId=null;chosenPoint=null;
     mountedNode = null;
     cloud=null;
     editingPhoto=null;

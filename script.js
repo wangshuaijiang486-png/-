@@ -1,4 +1,3 @@
-const storageKey = 'wang-shuai-jiang-forest-site';
 const pageNames = new Set(['admin.html', 'about.html', 'contact.html', 'games.html', 'home.html', 'index.html', 'knowledge.html', 'life.html', 'messages.html', 'other.html', 'projects.html', 'research.html']);
 let sectionObserver;
 let revealObserver;
@@ -9,7 +8,7 @@ function setupPage() {
   revealObserver?.disconnect();
   const menuToggle = document.querySelector('.mobile-menu');
   const sideNav = document.querySelector('.side-nav');
-  const toast = document.querySelector('#save-toast');
+
 
   menuToggle?.addEventListener('click', () => {
     const open = sideNav.classList.toggle('open');
@@ -22,37 +21,12 @@ function setupPage() {
     });
   });
 
-  const editable = [...document.querySelectorAll('[data-editable]')];
-  let saved = {};
-  try { saved = JSON.parse(localStorage.getItem(storageKey) || '{}'); } catch (_) {}
-  editable.forEach((node) => {
-    const value = saved[node.dataset.editable];
-    if (typeof value === 'string') node.textContent = value.replace(/<[^>]*>/g, '');
-  });
-  document.querySelector('#save-content')?.addEventListener('click', () => {
-    try {
-      const next = JSON.parse(localStorage.getItem(storageKey) || '{}');
-      editable.forEach((node) => { next[node.dataset.editable] = node.textContent; });
-      localStorage.setItem(storageKey, JSON.stringify(next));
-      toast.textContent = '草稿已保存到此浏览器，不会自动公开';
-    } catch (_) { toast.textContent = '保存失败，请检查浏览器存储空间'; }
-    toast.classList.add('show');
-    window.setTimeout(() => toast.classList.remove('show'), 2200);
-  });
-  const save = document.querySelector('#save-content');
-  if (save && editable.length) {
-    save.textContent='保存本地草稿';
-    const exportButton=document.createElement('button');exportButton.type='button';exportButton.className='save-button content-export';exportButton.textContent='导出文字草稿';
-    exportButton.addEventListener('click',()=>{try{const data=JSON.parse(localStorage.getItem(storageKey)||'{}');editable.forEach(node=>data[node.dataset.editable]=node.textContent);const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='伊卡洛斯-文字草稿.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(_){toast.textContent='导出失败';toast.classList.add('show');}});
-    save.after(exportButton);
-  }
-
   deskEffects?.abort();
   deskEffects = new AbortController();
   const {signal} = deskEffects;
   if (location.protocol !== 'file:') {
-    import('./desk.js?v=desk1').then(module=>{
-      if (!signal.aborted) module.mount(signal, saved);
+    import('./desk.js?v=studio2').then(module=>{
+      if (!signal.aborted) module.mount(signal);
     }).catch(()=>{
       if (!signal.aborted && document.getElementById('desk-message')) {
         document.getElementById('desk-message').textContent='后台未能加载，请刷新后重试。';
@@ -75,12 +49,15 @@ function setupPage() {
   }, { threshold: 0.08 });
   document.querySelectorAll('.reveal').forEach((node) => revealObserver.observe(node));
 
+  if (document.querySelector('#album-map')) mountMapPanel();
+}
+function mountMapPanel() {
   if (document.querySelector('#album-map')) {
     if (window.mountAlbumMap) window.mountAlbumMap();
     else if (!window.albumMapScriptRequested) {
       window.albumMapScriptRequested = true;
       const script = document.createElement('script');
-      script.src = 'album-map.js?v=desk1';
+      script.src = 'album-map.js?v=studio2';
       script.onerror = () => {
         const status = document.querySelector('#album-map-status');
         if (status) status.textContent = '地图组件加载失败，请刷新后重试。';
@@ -90,31 +67,6 @@ function setupPage() {
   }
 }
 
-const modules = new Map();
-function loadModule(name) {
-  if (!modules.has(name)) {
-    modules.set(name, new Promise((resolve,reject) => {
-      const script = document.createElement('script');
-      script.src = name + '.js?v=music4';
-      script.onload = resolve;
-      script.onerror = reject;
-      document.head.append(script);
-    }));
-  }
-  return modules.get(name);
-}
-let generation = 0;
-async function mountFeatures() {
-  const version = ++generation;
-  const study = !!document.querySelector('#editor');
-  const journal = !!document.querySelector('.journal');
-  const local = study && location.protocol === 'file:';
-  await Promise.all([study && loadModule('knowledge'),journal && loadModule('journal'),local && loadModule('library')]);
-  if (version !== generation) return;
-  const context = study ? window.mountKnowledge() : {};
-  if (journal) window.mountJournal(context);
-  if (local) window.mountLocalLibrary(context);
-}
 function hasDraft() {
   return window.deskDirty?.() || window.noteDirty?.() || window.journalDirty?.();
 }
@@ -159,7 +111,7 @@ async function navigateWithinSite(destination, addHistory = true) {
   if (addHistory) history.pushState({}, '', url);
   currentPage=location.href;
   setupPage();
-  await mountFeatures();
+
   if (url.hash) document.getElementById(decodeURIComponent(url.hash.slice(1)))?.scrollIntoView();
   else window.scrollTo(0, 0);
 }
@@ -178,7 +130,7 @@ window.addEventListener('popstate', () => {
 });
 let currentPage = location.href;
 setupPage();
-mountFeatures().catch(()=>console.error('页面组件加载失败，请刷新页面'));
+
  
 // The shared player is appended to script.js when publishing.
 (() => {

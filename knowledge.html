@@ -6,29 +6,14 @@
 <title>伊卡洛斯 · 知识森林</title>
 <link rel="stylesheet" href="knowledge.css">
 
-<link rel="stylesheet" href="journal.css"><link rel="stylesheet" href="player.css?v=music4"><link rel="stylesheet" href="desk.css?v=desk1"><script defer src="script.js?v=desk1"></script></head>
+<link rel="stylesheet" href="journal.css"><link rel="stylesheet" href="player.css?v=music4"><link rel="stylesheet" href="desk.css?v=studio2"><script defer src="script.js?v=studio2"></script></head>
 <body>
 <header><a href="home.html">← 森林主页</a><strong>神经漫游</strong><a href="life.html">健身签到</a><a href="knowledge.html">学习空间</a></header>
 <main>
 <nav></nav>
 <section class="hero"><small>MY KNOWLEDGE FOREST</small><h1>伊卡洛斯 · 知识森林</h1>
 <form id="search"><input type="search" aria-label="搜索知识森林" placeholder="搜索章节、资料名、标签和笔记" required><button>搜索</button></form><div id="entries"></div></section>
-<section class="journal" data-mode="study"></section><div id="topics"></div>
-<section id="notes" hidden><h2>我的笔记</h2>
-<form id="editor">
-<h3>写一篇笔记</h3>
-<input id="subject" maxlength="100" placeholder="标题可留空，自动使用正文首行" aria-label="笔记标题">
-<input id="tags" placeholder="标签，用逗号分隔" aria-label="标签">
-<div class="record">
-<select id="source" aria-label="关联资料"><option value="">不关联资料</option></select>
-<input id="page" placeholder="页码或进度，如 12–15" aria-label="页码或进度">
-<label><input type="checkbox" id="review"> 待复习</label>
-</div>
-<textarea id="bodytext" required rows="7" placeholder="记录今天的问题、理解和下一步计划" aria-label="正文"></textarea>
-<p>仅保存在本机当前浏览器，同一浏览器的使用者可以查看。请勿填写患者身份信息或未公开的研究数据。</p>
-<button>保存笔记</button> <button type="reset">清空草稿</button> <span id="draftState" role="status"></span>
-</form></section>
+<div id="topics"></div>
 <section id="activity" hidden><h2>我的学习足迹</h2><div id="stats"></div>
-<p>学习活跃度 · 最近 24 周（按保存日期）</p><div id="heat"></div></section>
-<footer><button id="backup">导出本地笔记 JSON</button><span role="status"></span></footer>
+<p>学习活跃度 · 最近 24 周（按公开记录日期）</p><div id="heat"></div></section>
 </main></body></html>

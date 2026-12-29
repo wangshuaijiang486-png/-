@@ -53,7 +53,9 @@ export async function connect({signal,reload,drafts,compress,backup}) {
   const byId=id=>document.getElementById(id);
   const panel=byId('forest-sync');
   const status=byId('sync-status');
-  const login=byId('sync-login');
+  const managing=!!byId('map-workshop') && isOwner();
+  const owner=()=>managing&&isOwner()&&!signal.aborted;
+  const read=(path)=>request(path,{signal},owner()?session.access_token:null);
   const migration=byId('sync-migrate');
   const selector=byId('sync-level');
   let records=[];
@@ -63,14 +65,9 @@ export async function connect({signal,reload,drafts,compress,backup}) {
   let lastSync=0;
   let ready=false;
   const notify=text=>{if(!signal.aborted)status.textContent=text;};
-  function showAccount() {
-    for(const element of panel.querySelectorAll('[data-owner]')) element.hidden=!session;
-    byId('login-open').hidden=!!session;
-    selector.parentElement.hidden=!session;
-  }
   async function fetchCover(path) {
     if(!/^[a-f0-9-]{36}\.jpg$/.test(path)) throw Error('封面路径无效');
-    const response=await request('/storage/v1/object/authenticated/forest-covers/'+path,{signal});
+    const response=await read('/storage/v1/object/authenticated/forest-covers/'+path);
     return encode(await response.blob());
   }
   async function sync() {
@@ -82,11 +79,13 @@ export async function connect({signal,reload,drafts,compress,backup}) {
       let cursor='';
       while(true) {
         const params=new URLSearchParams({select:'id,details,cover,visible,revision',order:'id',limit:'100'});
+        if(!owner())params.set('visible','eq.true');
         if(cursor)params.set('id','gt.'+cursor);
-        const rows=await (await request(table+'?'+params,{signal})).json();
+        const rows=await (await read(table+'?'+params)).json();
         for(let i=0;i<rows.length;i+=5) {
           if(signal.aborted||epoch!==version)return;
           const page=await Promise.all(rows.slice(i,i+5).map(async row=>{
+            if(!owner()&&!row.visible)return null;
             try {
               const image=cached.get(row.cover)||await fetchCover(row.cover);
               return {id:row.id,...metadata(row.details),image,cloud:{cover:row.cover,visible:row.visible,revision:row.revision}};
@@ -102,14 +101,14 @@ export async function connect({signal,reload,drafts,compress,backup}) {
       ready=!missing;
       lastSync=Date.now();
       await reload();
-      notify((session?'站主 · ':'访客 · ')+records.length+' 条云端足迹'+(missing?'，另有 '+missing+' 张封面加载失败，请刷新。':''));
+      notify((owner()?'站主 · ':'公开 · ')+records.length+' 条云端足迹'+(missing?'，另有 '+missing+' 张封面加载失败，请刷新。':''));
     } catch(error) {
       if(version!==epoch||signal.aborted)return;
       ready=false;
-      if(error.status===401 && session) {
+      if(error.status===401 && managing) {
         session=null;
         records=[];
-        showAccount();
+        window.dispatchEvent(new Event("studio-expired"));
         await reload();
       }
       notify(error.message);
@@ -120,7 +119,7 @@ export async function connect({signal,reload,drafts,compress,backup}) {
     return currentRequest;
   }
   async function save(photo,level,replaceCover) {
-    if(!session)throw Error('请先登录站主账号。');
+    if(!owner())throw Error('请先登录站主账号。');
     if (busy)throw Error('正在保存，请稍候。');
     busy=true;
     const user=session;
@@ -154,44 +153,18 @@ export async function connect({signal,reload,drafts,compress,backup}) {
   }
   panel.hidden=false;
   for(const button of panel.querySelectorAll('[data-close]')) button.onclick=()=>button.closest('dialog').close();
-  showAccount();
-  byId('login-open').onclick=()=>login.showModal();
-  byId('sync-refresh').onclick=refresh;
-  login.querySelector('form').onsubmit=async e=>{
-    e.preventDefault();
-    const button=e.target.querySelector('[type=submit]');
-    button.disabled=true;
-    try {
-      const credentials={email:byId('sync-email').value.trim(),password:byId('sync-pass').value};
-      await loginOwner(credentials,signal);
-      ready=false;
-      login.close();
-      showAccount();
-      await sync();
-    } catch {byId('login-error').textContent='无法验证站主，请检查账号、密码和网络。';}
-    finally {button.disabled=false;byId('sync-pass').value='';}
-  };
-  login.onclose=()=>{byId('sync-pass').value='';byId('login-error').textContent='';};
-  async function logout() {
-    logoutOwner();
-    epoch++;
-    records=[];
-    ready=false;
-    showAccount();
-    migration.close();
-    byId('album-editor').close();
-    byId('album-editor-form').reset();
-    await reload();
-    await sync();
+  if(managing){
+    for(const element of panel.querySelectorAll('[data-owner]'))element.hidden=false;
+    selector.parentElement.hidden=false;
+    byId('sync-refresh').onclick=refresh;
   }
-  byId('sync-out').onclick=logout;
   const timer=setInterval(()=>{
-    if(session && session.until<=Date.now())logout();
+    if(managing&&!owner())window.dispatchEvent(new Event("studio-expired"));
     else if(!document.hidden&&!busy&&Date.now()-lastSync>59000)refresh();
   },30000);
   signal.addEventListener('abort',()=>{clearInterval(timer);epoch++;},{once:true});
   window.addEventListener('focus',()=>{if(!busy&&Date.now()-lastSync>5000)refresh();},{signal});
-  byId('migrate-open').onclick=async()=>{
+  if(managing)byId('migrate-open').onclick=async()=>{
     if (!ready) {
       notify('请先刷新云端并等待所有封面载入后再迁移。');
       return;
@@ -234,7 +207,7 @@ export async function connect({signal,reload,drafts,compress,backup}) {
     };
     migration.showModal();
   };
-  if(session && session.until<=Date.now()){session=null;showAccount();}
+
   setTimeout(()=>{if(!signal.aborted)refresh();},0);
-  return {save,items:()=>records,owner:()=>!!session,ready:()=>ready};
+  return {save,items:()=>records,owner,ready:()=>ready};
 }

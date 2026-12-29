@@ -6,7 +6,7 @@
   <meta name="description" content="伊卡洛斯的个人介绍、相册与游戏主页。">
   <title>个人介绍 · 伊卡洛斯</title>
   <link rel="stylesheet" href="styles.css?v=20261224-1">
-<link rel="stylesheet" href="album-enhancements.css?v=cloud1"><link rel="stylesheet" href="player.css?v=music4"><link rel="stylesheet" href="desk.css?v=desk1"><script defer src="script.js?v=desk1"></script></head>
+<link rel="stylesheet" href="album-enhancements.css?v=cloud1"><link rel="stylesheet" href="player.css?v=music4"><link rel="stylesheet" href="desk.css?v=studio2"><script defer src="script.js?v=studio2"></script></head>
 <body class="subpage-body">
   <div class="site-frame">
     <header class="top-bar">
@@ -40,14 +40,14 @@
         <div class="about-avatar"><span>伊</span><i>✿</i></div>
         <div class="about-copy">
           <p class="tiny-label">你好，我是</p>
-          <h3 contenteditable="true" data-editable="about-name">伊卡洛斯</h3>
-          <p contenteditable="true" data-editable="about-bio">一个喜欢把复杂问题拆开、把零散灵感整理成清晰轨迹的人。这里可以继续补充你的专业、研究方向、所在城市或一句更像自己的介绍。</p>
-          <div class="about-tags"><span contenteditable="true" data-editable="about-tag-1">科研</span><span contenteditable="true" data-editable="about-tag-2">数据分析</span><span contenteditable="true" data-editable="about-tag-3">生活记录</span></div>
+          <h3 data-editable="about-name">伊卡洛斯</h3>
+          <p data-editable="about-bio">一个喜欢把复杂问题拆开、把零散灵感整理成清晰轨迹的人。</p>
+          <div class="about-tags"><span data-editable="about-tag-1">科研</span><span data-editable="about-tag-2">数据分析</span><span data-editable="about-tag-3">生活记录</span></div>
         </div>
         <div class="about-meta">
-          <div><span>关注方向</span><strong contenteditable="true" data-editable="about-focus">研究 · 表达 · 连接</strong></div>
-          <div><span>当前状态</span><strong contenteditable="true" data-editable="about-status">正在把想法做成真实的东西</strong></div>
-          <div><span>空间用途</span><strong contenteditable="true" data-editable="about-purpose">记录、展示，也与人相遇</strong></div>
+          <div><span>关注方向</span><strong data-editable="about-focus">研究 · 表达 · 连接</strong></div>
+          <div><span>当前状态</span><strong data-editable="about-status">正在把想法做成真实的东西</strong></div>
+          <div><span>空间用途</span><strong data-editable="about-purpose">记录、展示，也与人相遇</strong></div>
         </div>
       </div>
 
@@ -64,39 +64,9 @@
             <button type="submit">定位</button>
           </form>
           <div id="album-search-results" class="album-search-results" role="status" aria-live="polite" hidden></div>
-          <section id="forest-sync" hidden aria-label="相册同步">
-            <div class="map-album-toolbar">
-              <button id="login-open" type="button">站主登录</button>
-              <button id="sync-refresh" type="button">刷新云端</button>
-              <button id="migrate-open" data-owner hidden type="button">迁移本机记录</button>
-              <button id="sync-out" data-owner hidden type="button">退出登录</button>
-            </div>
-            <span id="sync-status" role="status">正在同步…</span>
-            <dialog id="sync-login" class="album-editor">
-              <form>
-                <div class="album-editor-head"><h3>站主登录</h3><button type="button" data-close aria-label="关闭登录">×</button></div>
-                <label>站主邮箱<input id="sync-email" type="email" autocomplete="username" required></label>
-                <label>网站密码<input id="sync-pass" type="password" autocomplete="current-password" required></label>
-                <p role="alert" id="login-error"></p>
-                <div class="album-editor-actions"><button type="submit">登录并同步</button></div>
-              </form>
-            </dialog>
-            <dialog id="sync-migrate" class="album-editor">
-              <div class="album-editor-head"><h3>迁移至云端私密相册</h3><button type="button" data-close aria-label="关闭迁移">×</button></div>
-              <p>会先下载待迁移记录的备份。原始草稿留在本机，退出登录后仍可在本机查看。</p>
-              <div id="sync-list"></div>
-              <p id="sync-result" role="status"></p>
-              <div class="album-editor-actions"><button id="migrate-save" type="button">备份并私密同步</button></div>
-            </dialog>
-          </section>
+          <div id="forest-sync" hidden><span id="sync-status" role="status">正在读取足迹…</span></div>
           <div class="map-album-toolbar">
-            <button id="trip-add" type="button">＋ 添加相册链接</button>
-            <button id="album-add" type="button">＋ 添加照片</button>
-            <button id="album-batch" type="button">＋ 批量导入 / 文件夹</button>
             <button id="album-reset-view" type="button">回到中国全图</button>
-            <button id="album-export" type="button">备份我的相册</button>
-            <button id="album-import" type="button">恢复相册 JSON</button>
-            <input id="album-import-file" type="file" accept=".json,application/json" hidden>
             <button id="album-online-map" type="button">加载详细地图</button>
             <button id="album-zoom-in" type="button" aria-label="放大地图">＋ 放大</button>
             <button id="album-zoom-out" type="button" aria-label="缩小地图">－ 缩小</button>
@@ -109,69 +79,35 @@
             <aside class="map-album-sidebar" aria-label="地图照片">
               <div id="album-selected" class="album-selected"><span class="album-selected-glyph">✦</span><h3>从地图开始探索</h3><p>放大地图，选择一个地点，看看那里留下的照片。</p></div>
               <div class="album-list-heading"><strong>旅行足迹</strong><span id="album-count">0 张</span></div>
-              <label class="album-filter-label">筛选<select id="album-filter"><option value="all">全部足迹</option><option value="trips">相册链接</option><option value="single">单张照片</option><option value="placed">已定位</option><option value="unplaced">待标记</option><option value="draft">本地草稿</option></select></label>
-              <div id="album-photo-list" class="album-photo-list"><p class="album-empty">还没有标记照片。你可以先添加一张。</p></div>
+              <label class="album-filter-label">筛选<select id="album-filter"><option value="all">全部足迹</option><option value="trips">相册链接</option><option value="single">单张照片</option><option value="placed">已定位</option><option value="unplaced">待标记</option></select></label>
+              <div id="album-photo-list" class="album-photo-list"><p class="album-empty">暂时没有公开的旅行足迹。</p></div>
             </aside>
           </div>
-          <details class="album-unplaced"><summary>现有照片 · 待标记拍摄地点</summary>
+          <details class="album-unplaced"><summary>林间影集</summary>
             <div class="photo-grid">
-              <figure class="photo-main"><img src="avatar-sunset.jpg" alt="粉紫色晚霞下的河景"><figcaption contenteditable="true" data-editable="photo-caption-1">晚霞落进河面的时候</figcaption><button type="button" class="album-place-existing" data-image="avatar-sunset.jpg" data-caption="photo-caption-1">放到地图上</button></figure>
-              <figure><img src="forest-home.jpg" alt="阳光下的绿色森林"><figcaption contenteditable="true" data-editable="photo-caption-2">森林里的光</figcaption><button type="button" class="album-place-existing" data-image="forest-home.jpg" data-caption="photo-caption-2">放到地图上</button></figure>
-              <figure><img src="forest.jpeg" alt="森林与自然风景"><figcaption contenteditable="true" data-editable="photo-caption-3">在自然里慢慢呼吸</figcaption><button type="button" class="album-place-existing" data-image="forest.jpeg" data-caption="photo-caption-3">放到地图上</button></figure>
+              <figure class="photo-main"><img src="avatar-sunset.jpg" alt="粉紫色晚霞下的河景"><figcaption data-editable="photo-caption-1">晚霞落进河面的时候</figcaption></figure>
+              <figure><img src="forest-home.jpg" alt="阳光下的绿色森林"><figcaption data-editable="photo-caption-2">森林里的光</figcaption></figure>
+              <figure><img src="forest.jpeg" alt="森林与自然风景"><figcaption data-editable="photo-caption-3">在自然里慢慢呼吸</figcaption></figure>
             </div>
           </details>
-          <p class="album-local-note">访客添加的内容只存在本机。站主登录后可同步、公开或收回相册。备份包含链接和位置，请妥善保管。</p>
-          <dialog id="album-batch-editor" class="album-editor batch-editor">
-            <div class="album-editor-head"><h3>批量导入地图相册</h3><button type="button" id="batch-close" aria-label="关闭">×</button></div>
-            <p class="batch-note">选择多张照片或整个文件夹。JPEG 中的 GPS 坐标会自动读取；没有 GPS 的照片可以统一指定城市，或留待以后标记。照片只保存在当前浏览器，发布前请检查地点隐私。</p>
-            <div class="batch-drop" id="batch-drop"><strong>拖入照片到这里</strong><div class="batch-file-actions"><label>选多张照片<input id="batch-files" type="file" multiple accept="image/*"></label><label>选整个文件夹<input id="batch-folder" type="file" webkitdirectory multiple></label></div></div>
-            <div class="batch-assign"><label>统一地点（输入城市名）<input id="batch-city" list="album-city-options" placeholder="例如：郑州"></label><button id="batch-apply-missing" type="button">给无 GPS 照片指定地点</button><button id="batch-apply-all" type="button">给全部照片指定地点</button></div>
-            <p id="batch-status" class="batch-note" role="status" aria-live="polite">尚未选择照片</p>
-            <div id="batch-preview" class="batch-preview"></div>
-            <div class="album-editor-actions"><button id="batch-clear" type="button">清空待导入列表</button><button id="batch-save" type="button" disabled>保存为相册草稿</button></div>
-          </dialog>
-          <datalist id="album-city-options"></datalist>
-          <dialog id="album-editor" class="album-editor"><form id="album-editor-form" method="dialog">
-            <div class="album-editor-head"><h3>添加一张地图照片</h3><button type="button" id="album-editor-close" aria-label="关闭">×</button></div>
-            <label hidden>保存范围<select id="sync-level"><option value="local">本地草稿</option><option value="private">云端私密 · 仅站主</option><option value="public">云端公开 · 所有访客</option></select></label>
-            <label><span id="title-label">照片标题</span><input id="album-title" name="title" maxlength="60" required placeholder="例如：冬日的街角"></label>
-            <label>地点名称<input id="album-place" name="place" maxlength="80" list="album-city-options" placeholder="例如：郑州；可暂时留空"></label>
-            <label id="album-file-label"><span id="file-caption">选择照片</span><input id="album-file" name="photo" type="file" accept="image/*"></label>
-            <fieldset id="trip-fields" hidden disabled>
-              <label>完整相册链接<input id="trip-url" type="url" required placeholder="https://…" autocomplete="off"></label>
-              <div class="trip-dates">
-                <label>出发日期<input id="trip-start" type="date"></label>
-                <label>结束日期<input id="trip-end" type="date"></label>
-              </div>
-              <label>照片数量（选填）<input id="trip-count" type="number" min="1" step="1" placeholder="例如 128"></label>
-              <label>旅行标签<input id="trip-tags" maxlength="80" placeholder="海边、夏日、徒步"></label>
-              <label>旅行随笔<textarea id="trip-note" rows="3" maxlength="800" placeholder="记下这段旅程里最难忘的一刻…"></textarea></label>
-              <p>仅保存封面和链接。请使用允许访问的分享网址，打开时沿用原相册的权限。</p>
-            </fieldset>
-            <p class="album-pick-tip">优先使用照片 GPS；城市定位只是区域中心。精确位置可在详细地图选点，或输入 WGS84 经纬度。</p>
-            <label>精确坐标（纬度, 经度）<input id="album-coordinate-input" placeholder="30.183333, 118.166667" inputmode="text"></label>
-            <output id="album-coordinates">尚未选择地点</output>
-            <p id="album-editor-error" class="album-editor-error" role="alert"></p>
-            <div class="album-editor-actions"><button type="button" id="album-coordinate-place">使用坐标</button><button type="button" id="album-city-place">按城市定位</button><button type="button" id="album-pick-place">在地图上选点</button><button type="submit">保存照片</button></div>
-          </form></dialog>
-        </article>
+          </article>
 
         <article id="bilibili" class="profile-panel account-panel bilibili-panel reveal visible">
           <div class="account-mark" aria-hidden="true">哔</div>
           <p class="tiny-label">BILIBILI SPACE</p>
           <h2>我的哔哩哔哩</h2>
-          <p contenteditable="true" data-editable="bilibili-description">在这里分享视频、收藏与感兴趣的内容。</p>
-          <p class="account-id">UID：1636330988</p>
-          <a class="account-link" href="https://space.bilibili.com/1636330988?spm_id_from=333.1007.0.0" target="_blank" rel="noopener noreferrer">访问我的哔哩哔哩 <span>↗</span></a>
+          <p data-editable="bilibili-description">在这里分享视频、收藏与感兴趣的内容。</p>
+          <p data-editable="bilibili-id" class="account-id">UID：1636330988</p>
+          <a data-account="bilibili-link" class="account-link" href="https://space.bilibili.com/1636330988?spm_id_from=333.1007.0.0" target="_blank" rel="noopener noreferrer">访问我的哔哩哔哩 <span>↗</span></a>
         </article>
 
         <article id="steam" class="profile-panel account-panel steam-panel reveal visible">
           <div class="account-mark steam-mark" aria-hidden="true">S</div>
           <p class="tiny-label">STEAM PROFILE</p>
           <h2>我的 Steam</h2>
-          <p contenteditable="true" data-editable="steam-description">记录正在玩的游戏，也欢迎一起联机。</p>
-          <p class="account-id">好友代码：1265653478</p>
-          <a class="account-link" href="https://steamcommunity.com/profiles/76561199225919206" target="_blank" rel="noopener noreferrer">访问我的 Steam <span>↗</span></a>
+          <p data-editable="steam-description">记录正在玩的游戏，也欢迎一起联机。</p>
+          <p data-editable="steam-id" class="account-id">好友代码：1265653478</p>
+          <a data-account="steam-link" class="account-link" href="https://steamcommunity.com/profiles/76561199225919206" target="_blank" rel="noopener noreferrer">访问我的 Steam <span>↗</span></a>
         </article>
       </section>
 
@@ -180,9 +116,8 @@
     </main>
     <footer class="site-footer"><span>© 2026 伊卡洛斯</span><span>个人介绍页</span></footer>
   </div>
-  <button id="save-content" class="save-button" type="button">保存编辑</button>
-  <div id="save-toast" class="save-toast" role="status" aria-live="polite"></div>
-  
+
+
 </body>
 </html>
 
