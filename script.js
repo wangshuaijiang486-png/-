@@ -1,7 +1,8 @@
 const storageKey = 'wang-shuai-jiang-forest-site';
-const pageNames = new Set(['about.html', 'contact.html', 'games.html', 'home.html', 'index.html', 'knowledge.html', 'life.html', 'messages.html', 'other.html', 'projects.html', 'research.html']);
+const pageNames = new Set(['admin.html', 'about.html', 'contact.html', 'games.html', 'home.html', 'index.html', 'knowledge.html', 'life.html', 'messages.html', 'other.html', 'projects.html', 'research.html']);
 let sectionObserver;
 let revealObserver;
+let deskEffects;
 
 function setupPage() {
   sectionObserver?.disconnect();
@@ -46,6 +47,19 @@ function setupPage() {
     save.after(exportButton);
   }
 
+  deskEffects?.abort();
+  deskEffects = new AbortController();
+  const {signal} = deskEffects;
+  if (location.protocol !== 'file:') {
+    import('./desk.js?v=desk1').then(module=>{
+      if (!signal.aborted) module.mount(signal, saved);
+    }).catch(()=>{
+      if (!signal.aborted && document.getElementById('desk-message')) {
+        document.getElementById('desk-message').textContent='后台未能加载，请刷新后重试。';
+      }
+    });
+  }
+
   const sections = [...document.querySelectorAll('.section-anchor')];
   const navLinks = [...document.querySelectorAll('.side-nav a')];
   sectionObserver = new IntersectionObserver((entries) => {
@@ -66,7 +80,7 @@ function setupPage() {
     else if (!window.albumMapScriptRequested) {
       window.albumMapScriptRequested = true;
       const script = document.createElement('script');
-      script.src = 'album-map.js?v=cloud1';
+      script.src = 'album-map.js?v=desk1';
       script.onerror = () => {
         const status = document.querySelector('#album-map-status');
         if (status) status.textContent = '地图组件加载失败，请刷新后重试。';
@@ -102,7 +116,7 @@ async function mountFeatures() {
   if (local) window.mountLocalLibrary(context);
 }
 function hasDraft() {
-  return window.noteDirty?.() || window.journalDirty?.();
+  return window.deskDirty?.() || window.noteDirty?.() || window.journalDirty?.();
 }
 window.addEventListener('beforeunload',event=>{
   if (hasDraft()) { event.preventDefault(); event.returnValue=true; }

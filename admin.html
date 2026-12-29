@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>站主后台 · 伊卡洛斯</title>
+<link rel="stylesheet" href="desk.css?v=desk1">
+<link rel="stylesheet" href="player.css?v=music4">
+<script defer src="script.js?v=desk1"></script>
+</head>
+<body class="forest-desk">
+<header class="desk-bar"><a href="home.html"><b>伊</b> 我的小天地</a><div><a href="about.html#gallery">地图相册 ↗</a><button id="desk-out" hidden>退出登录</button></div></header>
+<main id="desk">
+<section id="gate">
+  <div class="desk-landscape"><small>ICARUS &nbsp; / &nbsp; PRIVATE SPACE</small><h1>站主后台</h1><p>在这里，给森林添一页新故事。</p></div>
+  <form id="desk-login" method="post">
+    <h2>站主登录</h2><p>使用地图相册的站主账号。刷新或关闭网页后需重新登录。</p>
+    <label>邮箱<input id="desk-email" type="email" required autocomplete="username"></label>
+    <label>密码<input id="desk-password" type="password" required autocomplete="current-password"></label>
+    <button class="primary" disabled>进入后台 →</button>
+    <p id="desk-message" role="status">正在连接… 如直接打开了文件，请通过网站访问。</p>
+  </form>
+</section>
+<section id="workspace" hidden>
+  <div class="desk-top"><div><small>ICARUS &nbsp; / &nbsp; STUDIO</small><h1>站主后台</h1></div>
+    <button id="new-post" class="primary">＋ 新增内容</button>
+  </div>
+  <div class="desk-grid">
+    <aside>
+      <div class="shelf-bar"><h2>内容库</h2><button id="desk-sync">刷新</button></div>
+      <select aria-label="筛选栏目" id="filter"></select>
+      <input id="find-post" type="search" placeholder="搜索标题、正文、链接、文件名" aria-label="搜索内容">
+      <div id="collection"></div>
+    </aside>
+    <form id="composer">
+      <fieldset id="post-fields">
+        <div class="shelf-bar"><h2 id="writing">新增内容</h2><a id="to-page">查看栏目 ↗</a></div>
+        <div class="desk-pair">
+          <label>所在栏目<select id="destination"></select></label>
+          <label>内容类型<select id="slot"></select></label>
+        </div>
+        <label id="headline">标题<input id="post-title" required maxlength="150" placeholder="给这条记录起个名字"></label>
+        <label>正文或批注<textarea id="post-body" rows="5" maxlength="50000" placeholder="记录今天的收获…"></textarea></label>
+        <div id="resources">
+          <label>外部链接<input id="post-url" type="url" placeholder="https://" maxlength="2048"></label>
+          <label class="desk-drop">＋ 选择或拖入附件，可多选<input type="file" id="post-files" multiple></label>
+          <p>图片、PDF、Office、文本、ZIP、MP3、MP4。最多 10 个，每个不超过 50 MB。保存时上传。</p>
+          <div id="file-list"></div>
+        </div>
+        <p id="text-tip" hidden>公开后替换页面对应文字。转为私密后，访客将看到原版文字。本机草稿优先显示。</p>
+        <div class="desk-actions">
+          <select aria-label="可见范围" id="visibility"><option value="private">仅站主可见</option><option value="public">公开给访客</option></select>
+          <button class="primary" id="store-post">保存到云端</button>
+        </div>
+        <p>请勿上传患者信息、未公开科研数据或账号密码。原有签到和学习笔记仍保存在原浏览器。</p>
+      </fieldset>
+      <p id="desk-result" role="status"></p>
+    </form>
+  </div>
+</section>
+</main></body></html>

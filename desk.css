@@ -1,0 +1,89 @@
+/* The site uses several independent page themes. Keep shared controls scoped. */
+a.desk-access,.desk-feed .desk-file,.desk-feed article a{
+  display:block;width:fit-content;max-width:100%;box-sizing:border-box;background:#f5faee;color:#385b44;
+  font:500 13px/1.6 "Microsoft YaHei",sans-serif;letter-spacing:.03em;border:1px solid #c3d6bd;
+  border-radius:22px;padding:9px 16px;text-decoration:none;cursor:pointer;overflow-wrap:anywhere
+}
+a.desk-access{margin:26px auto 75px}
+.entry-card a.desk-access{margin-bottom:0;color:#fff;background:#20453488;border-color:#ffffff6b}
+.desk-feed:not(:empty){width:min(94%,800px);margin:32px auto;overflow-wrap:anywhere;text-align:left}
+.desk-feed h2{font:600 22px/1.5 "Songti SC",serif;color:#456245}
+.entry-card .desk-feed h2{color:white}
+.desk-feed article{display:block;margin:14px auto;background:#fffef8;border:1px solid #d6e2cb;
+  border-radius:20px;color:#304a3a;padding:clamp(16px,3vw,30px)}
+.desk-feed article h3{font:600 20px/1.5 "Songti SC",serif;margin:5px 0 12px;color:#294934}
+.desk-feed article p{font:15px/1.9 "Microsoft YaHei",sans-serif;white-space:pre-wrap;margin:0 0 16px;color:inherit}
+.desk-feed article small{font:12px/1.4 sans-serif;color:#8c6749}
+.desk-feed article :is(a,button){margin-top:8px}
+.forest-desk{margin:0;color:#233f34;background:#f3f4ea;font:15px/1.65 "Microsoft YaHei","PingFang SC",sans-serif}
+.forest-desk :is(.desk-bar,#desk) *{box-sizing:border-box;min-width:0}
+.forest-desk [hidden]{display:none!important}
+.desk-bar,.desk-top,.shelf-bar,.desk-actions,.desk-bar>div{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.desk-bar{background:#1d4037;color:#f5f6e7;padding:15px max(5vw,calc((100vw - 1120px)/2));font-size:14px}
+.desk-bar b{display:inline-block;font:22px/36px serif;text-align:center;width:36px;border:1px solid #efe1af;
+  color:#efe1af;border-radius:50%;margin-right:7px}
+.forest-desk a{text-decoration:none;color:inherit}
+.forest-desk a:hover{text-decoration:underline;text-underline-offset:5px}
+#desk{width:min(1120px,92%);margin:36px auto 110px}
+#desk h1,#desk h2{font-family:"Songti SC",SimSun,serif;margin:0;line-height:1.35;letter-spacing:.05em}
+#desk h1{font-size:clamp(30px,4vw,42px)}
+#desk h2{font-size:22px}
+#desk small{font-size:11px;letter-spacing:.2em}
+#desk p{font-size:13px;color:#637367;margin:10px 0;overflow-wrap:anywhere}
+#gate,.desk-grid>aside,#composer{background:#fffef9;border:1px solid #dce2d6;border-radius:22px;box-shadow:0 12px 38px #293e2910}
+#gate{display:grid;grid-template-columns:1fr 1fr;max-width:930px;margin:clamp(24px,9vh,140px) auto;overflow:hidden}
+.desk-landscape{display:flex;flex-direction:column;justify-content:end;padding:10%;
+  background:linear-gradient(0deg,#122f29e8,transparent 85%),url("forest-home.jpg") center /cover;color:#fff}
+#desk .desk-landscape p{font-size:15px;color:#f6f4dd}
+#desk .desk-landscape h1{margin-top:10px}
+#desk-login{padding:clamp(24px,5vw,60px) clamp(24px,4vw,52px)}
+#desk-login .primary{width:100%;margin-top:24px}
+#desk label{display:block;font-size:14px;margin-top:18px}
+#desk :is(input,select,textarea){display:block;padding:11px 12px;font:inherit;width:100%;background:#f8f9f2;
+  color:#263f36;border:1px solid #ccd8c8;border-radius:10px;margin-top:6px}
+#desk textarea{resize:vertical}
+#desk :focus-visible,.desk-bar :focus-visible{outline:3px solid #cd914d;outline-offset:2px}
+#desk button,.desk-bar button{background:transparent;cursor:pointer;color:inherit;
+  border:1px solid #a9bfae;border-radius:40px;font:inherit;padding:7px 15px}
+#desk button.primary{padding:12px 24px;border:none;background:#245744;color:white}
+#desk button:hover,a.desk-access:hover,.desk-feed button:hover{background:#ebf2df;color:#15342c}
+#desk button.primary:hover{background:#15392e}
+#desk button:disabled{opacity:.6;cursor:wait}
+#desk p[role=status]{color:#94451c;font-weight:600}
+.desk-top{margin-bottom:24px}
+.desk-top small{color:#96512c}
+.desk-grid{display:grid;grid-template-columns:minmax(250px,30%) 1fr;gap:22px;align-items:start}
+.desk-grid>aside,#composer{padding:clamp(18px,2.2vw,32px)}
+#post-fields{padding:0;margin:0;border:0}
+.shelf-bar{font-size:13px;margin-bottom:20px}
+.shelf-bar a{color:#39644a}
+#collection{max-height:65vh;overflow:auto;margin-top:18px}
+#collection button{width:100%;text-align:left;border:0;border-radius:12px;margin-bottom:4px;overflow-wrap:anywhere;padding:14px}
+#collection button[aria-pressed=true]{background:#e3eedb}
+#collection small{display:block;letter-spacing:.03em;color:#5b715e;margin-top:4px}
+.desk-pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#desk .desk-pair label{margin:0}
+#desk .desk-drop{border:1px dashed #8ca38a;border-radius:12px;padding:15px;color:#245744;
+  position:relative;text-align:center;cursor:pointer;background:#f4f8ef}
+#desk .desk-drop input{position:absolute;inset:0;height:100%;margin:0;opacity:0;cursor:pointer}
+#desk .desk-drop:focus-within{outline:2px solid #cd914d}
+#desk .desk-drop.dragging{background:#d9ebcf;border-color:#39644a}
+#file-list>*{overflow-wrap:anywhere;margin:5px 0;max-width:100%;font-size:13px}
+.desk-actions{border-top:1px solid #dae1d4;margin-top:20px;padding-top:20px}
+#desk #visibility{width:auto;margin:0}
+@media(max-width:740px){
+  .forest-desk .music-widget{position:relative;left:auto;bottom:auto;width:fit-content;margin:0 auto 20px}
+  .forest-desk #desk{margin-bottom:30px}
+  #gate,.desk-grid{grid-template-columns:1fr;margin-top:0}
+  #desk{margin-top:20px}
+  .desk-landscape{padding:24px}
+  #desk input,#desk textarea,#desk select{font-size:16px}
+  #collection{max-height:165px}
+  .desk-bar,.desk-bar>div{font-size:12px;gap:8px}
+  .desk-bar{padding:12px 4%}
+  .desk-bar button{padding:7px 9px}
+  .desk-bar b{font-size:17px;width:29px;line-height:28px;margin-right:2px}
+  #desk button.primary{padding:12px 15px}
+  .desk-pair{grid-template-columns:1fr}
+  .desk-actions{flex-wrap:wrap;gap:8px}
+}

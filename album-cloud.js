@@ -22,6 +22,21 @@ async function request(path, options = {}, token = session?.access_token) {
 function json(method,body) {
   return {method,headers:{'Content-Type':'application/json','Prefer':'return=representation'},body:JSON.stringify(body)};
 }
+export {request,json};
+export function isOwner() {
+  return !!session && session.until>Date.now();
+}
+export async function loginOwner(credentials,signal) {
+  const result=await (await request('/auth/v1/token?grant_type=password',{...json('POST',credentials),signal},null)).json();
+  const owner=await (await request('/rest/v1/rpc/forest_is_owner',{...json('POST',{}),signal},result.access_token)).json();
+  if(owner!==true||signal.aborted)throw Error();
+  session={access_token:result.access_token,until:Date.now()+result.expires_in*1000};
+}
+export function logoutOwner() {
+  const token=session?.access_token;
+  session=null;
+  if(token)request('/auth/v1/logout?scope=local',{method:'POST'},token).catch(()=>{});
+}
 function metadata(record) {
   return Object.fromEntries(fields.filter(k=>record[k]!=null).map(k=>[k,record[k]]));
 }
@@ -148,11 +163,8 @@ export async function connect({signal,reload,drafts,compress,backup}) {
     button.disabled=true;
     try {
       const credentials={email:byId('sync-email').value.trim(),password:byId('sync-pass').value};
-      const result=await (await request('/auth/v1/token?grant_type=password',json('POST',credentials))).json();
-      const owner=await (await request('/rest/v1/rpc/forest_is_owner',json('POST',{}),result.access_token)).json();
-      if(owner!==true||signal.aborted)throw Error();
+      await loginOwner(credentials,signal);
       ready=false;
-      session={access_token:result.access_token,until:Date.now()+result.expires_in*1000};
       login.close();
       showAccount();
       await sync();
@@ -161,8 +173,7 @@ export async function connect({signal,reload,drafts,compress,backup}) {
   };
   login.onclose=()=>{byId('sync-pass').value='';byId('login-error').textContent='';};
   async function logout() {
-    const token=session?.access_token;
-    session=null;
+    logoutOwner();
     epoch++;
     records=[];
     ready=false;
@@ -171,7 +182,6 @@ export async function connect({signal,reload,drafts,compress,backup}) {
     byId('album-editor').close();
     byId('album-editor-form').reset();
     await reload();
-    if(token)request('/auth/v1/logout?scope=local',{method:'POST'},token).catch(()=>{});
     await sync();
   }
   byId('sync-out').onclick=logout;

@@ -641,7 +641,7 @@
     const status = document.querySelector('#album-map-status');
     const dialog = document.querySelector('#album-editor');
     if (document.querySelector('#forest-sync') && location.protocol !== 'file:') {
-      import('./album-cloud.js?v=cloud1').then(async module=>{
+      import('./album-cloud.js?v=desk1').then(async module=>{
         if(signal.aborted)return;
         const connection = await module.connect({signal,reload:loadPhotos,drafts:readDrafts,compress:compressImage,backup});
         if(!signal.aborted) cloud=connection;
